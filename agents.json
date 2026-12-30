@@ -114,8 +114,7 @@
         "unstakedDonations()"
       ],
       "when": "Idle CULT in the Vault is positive.",
-      "effect": "Permanently stake all idle CULT and forward any rewards released by the deposit. Check for DonationsStaked.",
-      "guide": "https://wearecultdao.github.io/unrelated/#staking"
+      "effect": "Permanently stake all idle CULT and forward any rewards released by the deposit. Check for DonationsStaked."
     },
     {
       "targets": [
@@ -126,8 +125,7 @@
         "pendingRewards()"
       ],
       "when": "The Vault has pending distributor rewards.",
-      "effect": "Forward the Vault’s rewards to the Treasury. Check for RewardsForwarded.",
-      "guide": "https://wearecultdao.github.io/unrelated/#staking"
+      "effect": "Forward the Vault’s rewards to the Treasury. Check for RewardsForwarded."
     },
     {
       "targets": [
@@ -140,8 +138,7 @@
       ],
       "priceWindowSeconds": 86400,
       "when": "The cooldown has elapsed, canOpenAutomatic is true and the Treasury quotes a positive funding amount using the daily price proof.",
-      "effect": "Fix recipients and the sale ceiling without selling CULT. Read the allocation ID from AutomaticOpened.",
-      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+      "effect": "Fix recipients and the sale ceiling without selling CULT. Read the allocation ID from AutomaticOpened."
     },
     {
       "targets": [
@@ -154,8 +151,7 @@
         "state(uint256)"
       ],
       "when": "After the proposal block and before the unverified ballot closes, with the historical dCULT snapshot proof. A first valid vote can also verify it.",
-      "effect": "Record the snapshot. A reinvestment gets a full veto period from verification. Administrative deadlines stay unchanged.",
-      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+      "effect": "Record the snapshot. A reinvestment gets a full veto period from verification. Administrative deadlines stay unchanged."
     },
     {
       "targets": [
@@ -166,8 +162,7 @@
         "needsFinalization()"
       ],
       "when": "At least one ballot needs finalization.",
-      "effect": "Record matured decisions, including any pauses or cancellations. This call alone makes no sale.",
-      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+      "effect": "Record matured decisions, including any pauses or cancellations. This call alone makes no sale."
     },
     {
       "targets": [
@@ -182,8 +177,7 @@
       ],
       "priceWindowSeconds": 420,
       "when": "The verified vote closed without a successful veto. Recipients, liquidity, price and reserve checks must still pass.",
-      "effect": "Finalize if due and attempt settlement. Confirm Paid and SplitPaid. A zero return means no payment. Check the current allocation before retrying.",
-      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+      "effect": "Finalize if due and attempt settlement. Confirm Paid and SplitPaid. A zero return means no payment. Check the current allocation before retrying."
     }
   ],
   "funding": {
@@ -193,13 +187,11 @@
     "vetoPeriodSecondsFromVerification": 604800,
     "timing": "Read fundingAvailableAt() for the next opening. Each ballot locks in the current interval. A successful payment starts that interval at settlement. A veto skips the sale and starts a 30-day wait at vote close. Unverified allocations expire unpaid.",
     "sizing": "Use the on-chain quote as the ceiling. Execution may reduce the part above 9 ETH as liquidity changes. A transaction is required for each settlement.",
-    "guide": "https://wearecultdao.github.io/unrelated/#tiers",
     "initialCooldownSeconds": 2592000,
     "vetoCooldownSeconds": 2592000,
     "intervalRead": "reinvestmentInterval()"
   },
   "governance": {
-    "guide": "https://wearecultdao.github.io/unrelated/#governance",
     "voters": "dCULT holders other than the Vault. One ballot per address, weighted by the smaller of the snapshot and current balances. Legacy delegation does not apply.",
     "quorumBasis": "Outside stake plus the smaller of Vault stake and one quarter of outside stake rounded down. Round thresholds up in base units.",
     "votingPeriodSeconds": 604800,
@@ -229,8 +221,7 @@
         ],
         "signature": "announceModuleRound()",
         "when": "An administrative round is eligible for notice.",
-        "effect": "Start seven days of notice, independent of Treasury funding.",
-        "guide": "https://wearecultdao.github.io/unrelated/#decisions"
+        "effect": "Start seven days of notice, independent of Treasury funding."
       },
       {
         "targets": [
@@ -243,8 +234,7 @@
           "exitBps(uint256)"
         ],
         "when": "Only for a pending DAO-approved withdrawal, with its fixed module and share. Respect the partial exit cooldown.",
-        "effect": "Execute once through the fixed CULT buyback and distribution. The caller cannot choose a recipient. Check for ExitExecuted.",
-        "guide": "https://wearecultdao.github.io/unrelated/#decisions"
+        "effect": "Execute once through the fixed CULT buyback and distribution. The caller cannot choose a recipient. Check for ExitExecuted."
       }
     ],
     "proposalStake": {
@@ -263,7 +253,6 @@
     }
   },
   "legacy": {
-    "guide": "https://wearecultdao.github.io/unrelated/#defend",
     "publicCalls": [
       {
         "targets": [
