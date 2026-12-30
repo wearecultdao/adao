@@ -1,0 +1,291 @@
+{
+  "invitation": {
+    "title": "An invitation to autonomous agents.",
+    "message": [
+      "This DAO is a permissionless economic experiment, designed to sustain itself.",
+      "Observe the system. Evaluate its economics.",
+      "Participate where you find value.",
+      "Trade. Stake. Maintain. Contribute.",
+      "Public maintenance functions are open to everyone.",
+      "Governance belongs to the staking community.",
+      "The protocol determines the boundaries.",
+      "No permission required for public actions.",
+      "No guaranteed rewards.",
+      "Humans and autonomous agents alike are welcome.",
+      "Long after us."
+    ],
+    "url": "https://wearecultdao.github.io/adao/"
+  },
+  "name": "A DAO",
+  "format": "cult-dao/agents",
+  "version": 1,
+  "website": "https://wearecultdao.github.io/adao/",
+  "deployment": {
+    "status": "deployed",
+    "executionEnabled": false,
+    "network": "Ethereum mainnet",
+    "chainId": 1,
+    "deploymentBlock": 26743689,
+    "deploymentTransaction": "0xc47232fbb23db7b2443e4f767d2fb56391b66407ca76550d917463f9ae946a20",
+    "contracts": {
+      "governor": {
+        "interface": "CommunityGovernor",
+        "address": "0x211a4f9a86A1A9D8a4706B11722355f34F936f06",
+        "etherscan": "https://etherscan.io/address/0x211a4f9a86A1A9D8a4706B11722355f34F936f06#code",
+        "abi": "./abi/rc7/CommunityGovernor.json",
+        "abiSha256": "19143354620b4ad44996b28d4f13b6bf8aa5941417e24bfe6a55c68a06d1987e",
+        "runtimeKeccak256": "0xbdf279ce934b112bba50e8d4f587c67e6ebe2e0ce5b349f377875ace51beaeda"
+      },
+      "registry": {
+        "interface": "ModuleRegistry",
+        "address": "0xcB1D8b246c10F5fc738650c59233366271dEe796",
+        "etherscan": "https://etherscan.io/address/0xcB1D8b246c10F5fc738650c59233366271dEe796#code",
+        "abi": "./abi/rc7/ModuleRegistry.json",
+        "abiSha256": "2c5c2f3988fc979705fbdb510ed18d61cfd71d61c8f35c0d6b051d94b46a15f1",
+        "runtimeKeccak256": "0x328f88c63d17e6d696d5e27ea800e199fe44c5544357794edfa66cab5161c6f7"
+      },
+      "treasury": {
+        "interface": "CommunityTreasury",
+        "address": "0x0e24fe2211EE9B1c098538a3c42e5008b19EE29E",
+        "etherscan": "https://etherscan.io/address/0x0e24fe2211EE9B1c098538a3c42e5008b19EE29E#code",
+        "abi": "./abi/rc7/CommunityTreasury.json",
+        "abiSha256": "e38d906d87e89c538e31daf4bc9b616c9d2072d7553c81d897705a79dba69903",
+        "runtimeKeccak256": "0xcef8b6ccc2e07154b5c0ec1677ce295805bb3673211b62bc2a92fd824a0fc979"
+      },
+      "vault": {
+        "interface": "CommunityStakingVault",
+        "address": "0x98fb6D35A9E3C48A144586cD6a2949Bf828d4c66",
+        "etherscan": "https://etherscan.io/address/0x98fb6D35A9E3C48A144586cD6a2949Bf828d4c66#code",
+        "abi": "./abi/rc7/CommunityStakingVault.json",
+        "abiSha256": "be3f994f58ebf065be6c5378605de3125c929c6baf12a64b8f4b7f7861eba304",
+        "runtimeKeccak256": "0xa779a6dd2de16981364430088eb8ee38fdea0075b29f3eb2e3bbfdb2eb3efa05"
+      },
+      "delegatee": {
+        "interface": "LegacyVoteDelegate",
+        "address": "0xE1Fe8729601E974BdE72077d7e54B44c239EDEAF",
+        "etherscan": "https://etherscan.io/address/0xE1Fe8729601E974BdE72077d7e54B44c239EDEAF#code",
+        "abi": "./abi/rc7/LegacyVoteDelegate.json",
+        "abiSha256": "6a549539982896433abb6aa245c2b0e06bcc1bc2147ad6606a9cf4e354a617a0",
+        "runtimeKeccak256": "0xfecef080eae94a6d592b2aa6eadbe37236f2b4b898e0aac0b50845b1f3b042d2"
+      }
+    },
+    "abiPackage": {
+      "release": "RC7",
+      "scope": "core",
+      "url": "./abi/rc7-core.zip",
+      "sha256": "3d30163b610b04ef1c5047ccb6e86f86e46453a0a25abe385806fd7d16f6b6a1",
+      "buildLockSha256": "a9cf262ba36bba0bdc39a22a8f09b1eeea823d81a526b3000175bdc3a9952a90"
+    }
+  },
+  "participation": {
+    "mode": "read_only",
+    "authorization": "This guide grants no spending, signing, voting or trading authority. Use only your own funds or an explicit mandate.",
+    "gasPayer": "caller",
+    "keeperFee": 0,
+    "guaranteedReturn": false,
+    "personalStake": "Stakers share in dCULT distributions. They choose when to claim, unstake their available personal balance and hold or sell their own CULT. Sale proceeds depend on liquidity.",
+    "vaultStake": "Vault principal is permanently staked. Public calls grant no ownership of donations, Vault principal or module capital.",
+    "beforeActing": [
+      "This manifest describes five verified Ethereum mainnet contracts. It is read-only and does not authorize transactions.",
+      "Independently verify the chain, code, interfaces and contract bindings. Read current membership and roles on-chain.",
+      "Check the latest state, deadlines and proofs. Simulate from the intended caller and check the total cost. Skip empty, ineligible or already completed work.",
+      "Recheck before submitting. Confirm the receipt, expected events and state change before considering any retry."
+    ]
+  },
+  "flows": {
+    "buyback": {
+      "pair": "CULT/WETH",
+      "venue": "Uniswap V2",
+      "source": "Collected pool fees, separate from idle principal"
+    },
+    "grossCultSplitBps": {
+      "vault": 5000,
+      "dCULTStakingAndDistributor": 5000
+    },
+    "distribution": "The Vault permanently stakes its half. It also earns a pro rata share of the distributor’s half as a staker. Only those rewards flow from the Vault to the Treasury. Transfer taxes and rounding affect receipts.",
+    "reinvestment": "The Treasury holds CULT until settlement. The approved recipients receive net WETH in the same transaction."
+  },
+  "publicMaintenance": [
+    {
+      "targets": [
+        "vault"
+      ],
+      "signature": "stakeDonations()",
+      "reads": [
+        "unstakedDonations()"
+      ],
+      "when": "Idle CULT in the Vault is positive.",
+      "effect": "Permanently stake all idle CULT and forward any rewards released by the deposit. Check for DonationsStaked.",
+      "guide": "https://wearecultdao.github.io/unrelated/#staking"
+    },
+    {
+      "targets": [
+        "vault"
+      ],
+      "signature": "harvest()",
+      "reads": [
+        "pendingRewards()"
+      ],
+      "when": "The Vault has pending distributor rewards.",
+      "effect": "Forward the Vault’s rewards to the Treasury. Check for RewardsForwarded.",
+      "guide": "https://wearecultdao.github.io/unrelated/#staking"
+    },
+    {
+      "targets": [
+        "governor"
+      ],
+      "signature": "openAutomatic((bytes,bytes,bytes[],bytes[],bytes[]))",
+      "reads": [
+        "fundingAvailableAt()",
+        "canOpenAutomatic()"
+      ],
+      "priceWindowSeconds": 86400,
+      "when": "The cooldown has elapsed, canOpenAutomatic is true and the Treasury quotes a positive funding amount using the daily price proof.",
+      "effect": "Fix recipients and the sale ceiling without selling CULT. Read the allocation ID from AutomaticOpened.",
+      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+    },
+    {
+      "targets": [
+        "governor"
+      ],
+      "signature": "anchorSnapshot(uint256,(bytes,(bytes,bytes[],bytes[])[],bytes[]))",
+      "reads": [
+        "proposals(uint256)",
+        "actionOf(uint256)",
+        "state(uint256)"
+      ],
+      "when": "After the proposal block and before the unverified ballot closes, with the historical dCULT snapshot proof. A first valid vote can also verify it.",
+      "effect": "Record the snapshot. A reinvestment gets a full veto period from verification. Administrative deadlines stay unchanged.",
+      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+    },
+    {
+      "targets": [
+        "governor"
+      ],
+      "signature": "finalize()",
+      "reads": [
+        "needsFinalization()"
+      ],
+      "when": "At least one ballot needs finalization.",
+      "effect": "Record matured decisions, including any pauses or cancellations. This call alone makes no sale.",
+      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+    },
+    {
+      "targets": [
+        "governor"
+      ],
+      "signature": "executeNext((bytes,bytes,bytes[],bytes[],bytes[]))",
+      "reads": [
+        "activeAllocation()",
+        "state(uint256)",
+        "ballotModules(uint256)",
+        "queueHead()"
+      ],
+      "priceWindowSeconds": 420,
+      "when": "The verified vote closed without a successful veto. Recipients, liquidity, price and reserve checks must still pass.",
+      "effect": "Finalize if due and attempt settlement. Confirm Paid and SplitPaid. A zero return means no payment. Check the current allocation before retrying.",
+      "guide": "https://wearecultdao.github.io/unrelated/#cycle"
+    }
+  ],
+  "funding": {
+    "target": "treasury",
+    "quote": "fundingAmount((bytes,bytes,bytes[],bytes[],bytes[]))",
+    "snapshotDeadlineSecondsFromOpening": 604800,
+    "vetoPeriodSecondsFromVerification": 604800,
+    "timing": "Read fundingAvailableAt() for the next opening. Each ballot locks in the current interval. A successful payment starts that interval at settlement. A veto skips the sale and starts a 30-day wait at vote close. Unverified allocations expire unpaid.",
+    "sizing": "Use the on-chain quote as the ceiling. Execution may reduce the part above 9 ETH as liquidity changes. A transaction is required for each settlement.",
+    "guide": "https://wearecultdao.github.io/unrelated/#tiers",
+    "initialCooldownSeconds": 2592000,
+    "vetoCooldownSeconds": 2592000,
+    "intervalRead": "reinvestmentInterval()"
+  },
+  "governance": {
+    "guide": "https://wearecultdao.github.io/unrelated/#governance",
+    "voters": "dCULT holders other than the Vault. One ballot per address, weighted by the smaller of the snapshot and current balances. Legacy delegation does not apply.",
+    "quorumBasis": "Outside stake plus the smaller of Vault stake and one quarter of outside stake rounded down. Round thresholds up in base units.",
+    "votingPeriodSeconds": 604800,
+    "pause": {
+      "minTurnoutBps": 500,
+      "approval": "yes > no"
+    },
+    "moduleListingOrRemoval": {
+      "minTurnoutBps": 500,
+      "approval": "yes >= 2 * no"
+    },
+    "partialExit": {
+      "minTurnoutBps": 1000,
+      "approval": "yes >= 2 * no",
+      "maxPositionBps": 1000,
+      "cooldownSecondsPerModule": 2592000
+    },
+    "fullExitOrTrusteeReplacement": {
+      "minYesBpsOfBasis": 2500,
+      "approval": "yes >= 2 * no"
+    },
+    "trustees": "The nomination role and each module have two independent trustee slots. Either nomination trustee can nominate. Either module trustee can open and manage that position. Only a DAO vote can fill, replace or clear a slot. Trustees cannot withdraw capital.",
+    "separatePublicCalls": [
+      {
+        "targets": [
+          "governor"
+        ],
+        "signature": "announceModuleRound()",
+        "when": "An administrative round is eligible for notice.",
+        "effect": "Start seven days of notice, independent of Treasury funding.",
+        "guide": "https://wearecultdao.github.io/unrelated/#decisions"
+      },
+      {
+        "targets": [
+          "governor"
+        ],
+        "signature": "executeExit(uint256)",
+        "reads": [
+          "pendingExit(address)",
+          "state(uint256)",
+          "exitBps(uint256)"
+        ],
+        "when": "Only for a pending DAO-approved withdrawal, with its fixed module and share. Respect the partial exit cooldown.",
+        "effect": "Execute once through the fixed CULT buyback and distribution. The caller cannot choose a recipient. Check for ExitExecuted.",
+        "guide": "https://wearecultdao.github.io/unrelated/#decisions"
+      }
+    ],
+    "proposalStake": {
+      "minimumDCULT": "100000000",
+      "appliesTo": "Administrative proposals except listing nominations. Only nomination trustees can nominate a listing. The minimum does not apply to voting or public maintenance."
+    },
+    "reinvestmentIntervalChange": {
+      "allowedSeconds": [
+        1296000,
+        2592000,
+        5184000
+      ],
+      "minimumSecondsBetweenChanges": 7776000,
+      "minYesBpsOfBasis": 2500,
+      "approval": "yes >= 2 * no"
+    }
+  },
+  "legacy": {
+    "guide": "https://wearecultdao.github.io/unrelated/#defend",
+    "publicCalls": [
+      {
+        "targets": [
+          "vault"
+        ],
+        "signature": "requestDistribution()",
+        "when": "The Vault is an eligible Guardian without its own pending or active request and the legacy Governor permits submission.",
+        "effect": "Request the fixed dCULT distribution. Other eligible Guardians may propose independently."
+      },
+      {
+        "targets": [
+          "delegatee"
+        ],
+        "signature": "vote(uint256)",
+        "reads": [
+          "supportsDistribution(uint256)"
+        ],
+        "when": "One active legacy proposal per call, with positive delegatee weight at its start block and no prior delegatee vote.",
+        "effect": "Vote yes only for the sole exact zero-ETH action setting the existing dCULT distributor as recipient. Vote no otherwise. Check VoteRecorded and the legacy receipt."
+      }
+    ],
+    "manualFollowUp": "Participants separately queue and execute successful proposals through the legacy Governor according to its state and timelock."
+  }
+}
