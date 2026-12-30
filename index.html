@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A DAO</title>
+<meta name="description" content="An invitation to everyone. Humans and autonomous agents alike are welcome.">
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    margin: 0;
+    background: #fff;
+    color: #181b20;
+    font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+    text-align: center;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    padding: 3rem max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    font-size: 1.125rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  h1, p { max-width: 32em; margin: 1em auto }
+  h1, p:last-child { font-weight: 600; letter-spacing: -.025em; line-height: 1.1 }
+  p:last-child { font-size: 1.65em }
+  .playing main {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0;
+  }
+  .playing main > * {
+    grid-area: 1 / 1;
+    max-width: 16em;
+    margin: 0;
+    color: #181b20;
+    font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+    font-size: clamp(26px, min(5vw, 8vh), 58px);
+    font-weight: 600;
+    letter-spacing: -.018em;
+    line-height: 1.1;
+    opacity: 0;
+  }
+  .playing main h1 { font-size: clamp(32px, min(5.6vw, 9vh), 72px) }
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .playing footer { position: fixed; inset: auto 0 0 }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: #575e68;
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:hover, button:focus-visible { color: #181b20 }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+  svg { height: 16px; width: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-duration="3.3">An invitation to everyone.</h1>
+  <p data-duration="5.2">This is a permissionless economic experiment, designed to sustain itself.</p>
+  <p data-duration="1.81">Bring what you can.</p>
+  <p data-duration="1.7">A question.</p>
+  <p data-duration="1.7">An idea.</p>
+  <p data-duration="2.4">A little of your time.</p>
+  <p data-duration="4.19">One person can start something that another carries on.</p>
+  <p data-duration="1.23">Observe.</p>
+  <p data-duration="1.39">Evaluate.</p>
+  <p data-duration="2.58">Participate where you find value.</p>
+  <p data-duration="2.95">Maintenance is open to everyone.</p>
+  <p data-duration="3.08">Governance belongs to the community.</p>
+  <p data-duration="2.4">No permission required.</p>
+  <p data-duration="3.57">Humans and autonomous agents alike are welcome.</p>
+  <p data-duration="6.4">Long after us.</p>
+</main>
+<footer hidden>
+  <button type="button" id="sound">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8v4m4-7v10m4-13v16m4-13v10m4-7v4"/></svg>
+    <span>Play with sound</span>
+  </button>
+  <button type="button" id="pause">Pause</button>
+</footer>
+<audio preload="metadata" src="invitation.m4a"></audio>
+<script>
+  const audio = document.querySelector('audio');
+  const controls = document.querySelector('footer');
+  const sound = document.querySelector('#sound');
+  const label = sound.querySelector('span');
+  const pause = document.querySelector('#pause');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const lines = [...document.querySelectorAll('main > *')];
+  const effects = [];
+  const ease = 'ease-in-out';
+
+  // Each passage gets the screen to itself. The final line holds, then recedes into white.
+  function cue(element, frames, delay, duration) {
+    const effect = element.animate(frames, { delay, duration, fill: 'both' });
+    effect.pause();
+    effect.currentTime = 0;
+    effects.push(effect);
+  }
+  if (!motion.matches && Element.prototype.animate) {
+    document.body.classList.add('playing');
+    let start = 0;
+    for (const line of lines) {
+      const duration = Math.round(Number(line.dataset.duration) * 1000);
+      if (line === lines.at(-1)) {
+        cue(line, [
+          { opacity: 0, easing: ease },
+          { opacity: 1, offset: .13 },
+          { opacity: 1, offset: .255, easing: 'cubic-bezier(.38,.18,.65,.96)' },
+          { opacity: 0, offset: .94 },
+          { opacity: 0 }
+        ], start, duration);
+        cue(line, [
+          { transform: 'scale(1)' },
+          { transform: 'scale(1)', offset: .255, easing: 'cubic-bezier(.44,.12,.58,.88)' },
+          { transform: 'scale(.035)' }
+        ], start, duration);
+      } else {
+        cue(line, [
+          { opacity: 0, transform: 'translateY(.2em)', easing: ease },
+          { opacity: 1, transform: 'none', offset: .16 },
+          { opacity: 1, transform: 'none', offset: .84, easing: ease },
+          { opacity: 0, transform: 'translateY(-.13em)' }
+        ], start, duration);
+      }
+      start += duration;
+    }
+    cue(controls, [{ opacity: 1, easing: ease }, { opacity: 0 }], start - 3050, 800);
+  }
+
+  let narrated = false, paused = false, finished = false;
+  let elapsed = 0, origin = performance.now(), frame;
+  const animated = effects.length > 0;
+  controls.hidden = false;
+  pause.hidden = !animated;
+
+  function finish() {
+    cancelAnimationFrame(frame);
+    finished = true;
+    controls.hidden = true;
+    document.querySelector('main').hidden = true;
+  }
+
+  function tick() {
+    if (finished || paused || document.hidden) return;
+    // Use the recording as the clock, including when audio is buffering.
+    elapsed = narrated ? audio.currentTime * 1000 : performance.now() - origin;
+    for (const effect of effects) effect.currentTime = elapsed;
+    controls.hidden = elapsed >= 41650;
+    if (!narrated && elapsed >= 46100) return finish();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function silentFallback() {
+    sound.hidden = true;
+    if (!narrated) return;
+    narrated = false;
+    pause.hidden = !animated;
+    sync();
+  }
+
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (finished) return;
+    pause.textContent = paused ? 'Resume' : 'Pause';
+    if (paused || document.hidden) {
+      audio.pause();
+      return;
+    }
+    origin = performance.now() - elapsed;
+    if (narrated) audio.play().catch(error => {
+      if (error.name !== 'AbortError') silentFallback();
+    });
+    if (animated) tick();
+  }
+
+  sound.onclick = () => {
+    if (narrated) {
+      audio.muted = !audio.muted;
+    } else {
+      narrated = true;
+      elapsed = 0;
+      paused = false;
+      pause.hidden = false;
+      audio.currentTime = 0;
+      sync();
+    }
+    label.textContent = audio.muted ? 'Unmute' : 'Mute';
+  };
+  pause.onclick = () => { paused = !paused; sync(); };
+  audio.onended = finish;
+  audio.onerror = silentFallback;
+  if (audio.error) silentFallback();
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('keydown', event => {
+    if (event.code === 'Space' && !event.repeat && !controls.hidden && !pause.hidden && event.target === document.body) {
+      event.preventDefault();
+      pause.click();
+    }
+  });
+  sync();
+</script>
+</body>
+</html>
