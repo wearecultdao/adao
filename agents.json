@@ -67,9 +67,31 @@
         "abi": "./abi/LegacyVoteDelegate.json",
         "abiSha256": "6a549539982896433abb6aa245c2b0e06bcc1bc2147ad6606a9cf4e354a617a0",
         "runtimeKeccak256": "0xfecef080eae94a6d592b2aa6eadbe37236f2b4b898e0aac0b50845b1f3b042d2"
+      },
+      "moduleA": {
+        "interface": "CultPoolModule",
+        "address": "0x8D054DAb774f5439FfaaE99596F4C32D95f0A778",
+        "etherscan": "https://etherscan.io/address/0x8D054DAb774f5439FfaaE99596F4C32D95f0A778#code",
+        "abi": "./abi/CultPoolModuleA.json",
+        "abiSha256": "14992201ca539fd10a145206ec8fc4a0b1f0d9d5b42e3cc1238e42f25d6ebf7a",
+        "runtimeKeccak256": "0xe3ee59e8e1a33f2d62e36325c1a29c2c1e6fd6d44c20cc44ac7679487b27439e"
+      },
+      "moduleB": {
+        "interface": "CultPoolModule",
+        "address": "0xB605312CD369be9038FfD77023c7D563da5431C9",
+        "etherscan": "https://etherscan.io/address/0xB605312CD369be9038FfD77023c7D563da5431C9#code",
+        "abi": "./abi/CultPoolModuleB.json",
+        "abiSha256": "14992201ca539fd10a145206ec8fc4a0b1f0d9d5b42e3cc1238e42f25d6ebf7a",
+        "runtimeKeccak256": "0xe3ee59e8e1a33f2d62e36325c1a29c2c1e6fd6d44c20cc44ac7679487b27439e"
       }
     },
     "abiPackage": {
+      "scope": "all",
+      "url": "./abi/all.zip",
+      "sha256": "93b4f63e49e6386d5563adbf65a97acd488fefe4f9e611514d5253d1854fd8fb",
+      "buildLockSha256": "a9cf262ba36bba0bdc39a22a8f09b1eeea823d81a526b3000175bdc3a9952a90"
+    },
+    "coreAbiPackage": {
       "scope": "core",
       "url": "./abi/core.zip",
       "sha256": "3d30163b610b04ef1c5047ccb6e86f86e46453a0a25abe385806fd7d16f6b6a1",
@@ -85,13 +107,22 @@
     "personalStake": "Stakers share in dCULT distributions. They choose when to claim, unstake their available personal balance and hold or sell their own CULT. Sale proceeds depend on liquidity.",
     "vaultStake": "Vault principal is permanently staked. Public calls grant no ownership of donations, Vault principal or module capital.",
     "beforeActing": [
-      "This manifest describes five verified Ethereum mainnet contracts. It is read-only and does not authorize transactions.",
+      "This read-only manifest lists seven verified Ethereum mainnet contracts. It grants no transaction authority.",
       "Independently verify the chain, code, interfaces and contract bindings. Read current membership and roles on-chain.",
       "Check the latest state, deadlines and proofs. Simulate from the intended caller and check the total cost. Skip empty, ineligible or already completed work.",
       "Recheck before submitting. Confirm the receipt, expected events and state change before considering any retry."
     ]
   },
   "flows": {
+    "launchPositions": {
+      "pair": "ENA/WETH",
+      "venue": "Uniswap V3",
+      "pool": "0xc3Db44ADC1fCdFd5671f555236eae49f4A8EEa18",
+      "modules": [
+        "moduleA",
+        "moduleB"
+      ]
+    },
     "buyback": {
       "pair": "CULT/WETH",
       "venue": "Uniswap V2",
@@ -102,7 +133,7 @@
       "dCULTStakingAndDistributor": 5000
     },
     "distribution": "The Vault permanently stakes its half. It also earns a pro rata share of the distributor’s half as a staker. Only those rewards flow from the Vault to the Treasury. Transfer taxes and rounding affect receipts.",
-    "reinvestment": "The Treasury holds CULT until settlement. The approved recipients receive net WETH in the same transaction."
+    "reinvestment": "The Treasury holds CULT until settlement. Approved modules receive net WETH in the same transaction. The two launch modules split proceeds equally while they are the only recipients."
   },
   "publicMaintenance": [
     {
@@ -178,6 +209,68 @@
       "priceWindowSeconds": 420,
       "when": "The verified vote closed without a successful veto. Recipients, liquidity, price and reserve checks must still pass.",
       "effect": "Finalize if due and attempt settlement. Confirm Paid and SplitPaid. A zero return means no payment. Check the current allocation before retrying."
+    },
+    {
+      "targets": [
+        "moduleA",
+        "moduleB"
+      ],
+      "signature": "collectFees()",
+      "reads": [
+        "terminated()",
+        "positionTokenId()",
+        "lastCompoundTimestamp()",
+        "compoundInterval()",
+        "earned0()",
+        "earned1()"
+      ],
+      "when": "A live position has collectible or reserved fees, the current time is past the last collection plus the interval, and price checks pass. Simulate first. An empty collection can reset the timer.",
+      "effect": "Use collected fees to buy CULT for the fixed split. Check for Distributed."
+    },
+    {
+      "targets": [
+        "moduleA",
+        "moduleB"
+      ],
+      "signature": "addIdleToPosition()",
+      "reads": [
+        "terminated()",
+        "positionTokenId()",
+        "hasIncoming()"
+      ],
+      "when": "A live position has incoming principal and price checks pass. Use zero ETH for routine maintenance.",
+      "effect": "Add idle principal within the existing range, even if automatic rebalancing is off. Check for Compounded."
+    },
+    {
+      "targets": [
+        "moduleA",
+        "moduleB"
+      ],
+      "signature": "observeRange()",
+      "reads": [
+        "positionTokenId()",
+        "outOfRangeWait()",
+        "outOfRangeSince()",
+        "checkRebalance()"
+      ],
+      "when": "The position exists, the wait is positive, the current tick is below the lower bound or at or above the upper bound, and there is no current observation.",
+      "effect": "Record the start of the wait. Confirm RangeObserved. This call leaves the position unchanged."
+    },
+    {
+      "targets": [
+        "moduleA",
+        "moduleB"
+      ],
+      "signature": "performUpkeep(bytes)",
+      "reads": [
+        "checkUpkeep(bytes)",
+        "rebalanceMode()",
+        "positionTokenId()",
+        "trustee()",
+        "secondTrustee()"
+      ],
+      "when": "Call checkUpkeep with empty bytes from the intended sender. If upkeepNeeded is true, simulate with the returned performData and recheck the action before sending.",
+      "effect": "Run one eligible action. Fee collection and idle top-ups are public. For non-trustees, rule-based rebalancing and observation through upkeep require public mode, an open position and at least one trustee. Direct observeRange remains public."
     }
   ],
   "funding": {
@@ -213,7 +306,7 @@
       "minYesBpsOfBasis": 2500,
       "approval": "yes >= 2 * no"
     },
-    "trustees": "The nomination role and each module have two independent trustee slots. Either nomination trustee can nominate. Either module trustee can open and manage that position. Only a DAO vote can fill, replace or clear a slot. Trustees cannot withdraw capital.",
+    "trustees": "The nomination role and each module have two independent trustee slots. Either nomination trustee can nominate. Either module trustee can open and manage that position. Only a DAO vote can fill, replace or clear a slot. Trustees cannot withdraw capital. Only trustees can manually rebalance. The cooldown and out-of-range wait apply to rule-based rebalancing only.",
     "separatePublicCalls": [
       {
         "targets": [
