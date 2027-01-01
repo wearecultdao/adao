@@ -1,0 +1,61 @@
+:is(#personal, #vote, #propose, #nominate, #manage, #cancel-nominations button) {
+  display: flex;
+  width: fit-content;
+  margin: .3rem auto 0;
+  padding: .4em .75em;
+  gap: .55em;
+  color: inherit;
+  font: 500 clamp(21px, 2vw, 26px)/1.35 var(--display);
+  letter-spacing: -.018em;
+}
+:is(#personal, #vote, #propose, #nominate, #manage, #cancel-nominations button) svg { height: .92em; width: .92em; stroke-width: 1.45 }
+:is(#personal, #vote, #propose, #nominate, #manage, #cancel-nominations button):focus-visible { outline-offset: 4px }
+@media (prefers-reduced-motion: no-preference) {
+  :is(#personal, #vote, #propose, #nominate, #manage, #cancel-nominations button) svg { transition: transform .24s ease }
+  :is(#personal, #vote, #propose, #nominate, #manage, #cancel-nominations button):is(:hover,:focus-visible) svg { transform: translateX(4px) }
+}
+#staking { width: min(26rem, 100%) }
+#staking-title { font-size: clamp(35px, 4vw, 46px) }
+#staking .caption, #holder-balance, #holder-error {
+  font-size: 15px;
+  color: var(--quiet);
+  margin: .85rem auto 0;
+  overflow-wrap: anywhere;
+}
+#holder-state { margin: 2rem auto 0; color: #434954; line-height: 1.5; font-size: 17px; text-wrap: balance }
+#holder-state:empty, #holder-error:empty { display: none }
+:is(#wallet-retry, #vote-retry, #proposal-retry, #nomination-retry) { display: flex; margin: .5rem auto 0; color: #895112 }
+#holder-form .review-controls:has(#holder-run[hidden] + #holder-apply[hidden]) { display: none }
+#holder-actions { display: flex; justify-content: center; gap: .25rem; margin: 1.65rem 0 }
+#holder-actions button { font-size: 17px; letter-spacing: -.015em; padding-inline: .75em }
+#holder-actions [aria-pressed=true] { text-decoration: underline; text-underline-offset: .45em; color: #181b20 }
+#amount-label { font-size: 15px; color: #434954 }
+#holder-amount { text-align: left }
+.amount-row { display: flex; align-items: center; border-bottom: 1px solid #b4b8bf; gap: .35rem }
+.amount-row:focus-within { border-color: #181b20 }
+#amount {
+  padding: .4rem 0;
+  border: 0;
+  background: transparent;
+  font: 500 clamp(26px, 6vw, 36px)/1.35 var(--display);
+  letter-spacing: -.02em;
+  color: inherit;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+#amount:focus-visible { box-shadow: 0 2px #181b20 }
+#amount.long-amount { font-size: clamp(17px, 5vw, 22px) }
+#max { font-size: 16px; color: #181b20; padding-right: .25rem }
+#holder-balance { text-align: left; max-width: none; margin-top: .6rem; text-wrap: pretty }
+#holder-amount[hidden] + #holder-balance { text-align: center; font-size: 18px; color: #181b20 }
+#holder-error { color: #895112 }
+#holder-result { text-align: left; overflow-wrap: anywhere; margin-top: 1.55rem }
+#holder-effects p { font-size: 17px; color: #434954; text-wrap: pretty; margin: .4rem 0 }
+#holder-effects strong { color: #181b20; font-weight: 580 }
+#holder-technical { color: var(--quiet); font-size: 14px }
+#holder-calls { white-space: pre-wrap; font: 13px/1.6 ui-monospace, monospace; color: #343940 }
+#holder-form .review-controls { margin-top: 1.75rem; gap: .5rem }
+#staking .holder-footer { margin-top: .7rem }
+#holder-back { font-size: 16px }
+#staking button:hover:not(.primary) { text-decoration: underline; text-underline-offset: .28em }

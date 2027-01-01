@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://ethereum-rpc.publicnode.com https://eth-mainnet.public.blastapi.io wss://relay.walletconnect.org wss://relay.walletconnect.com https://verify.walletconnect.org https://verify.walletconnect.com; frame-src https://verify.walletconnect.org https://verify.walletconnect.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>A DAO</title>
 <meta name="description" content="An invitation to everyone. Humans and autonomous agents alike are welcome.">
 <link rel="icon" href="data:,">
@@ -23,9 +25,10 @@
     line-height: 1.5;
     text-wrap: balance;
   }
-  h1, p { max-width: 32em; margin: 1em auto }
-  h1, p:last-child { font-weight: 600; letter-spacing: -.025em; line-height: 1.1 }
-  p:last-child { font-size: 1.65em }
+  :where(main) h1, :where(main) p { max-width: 32em; margin: 1em auto }
+  :where(main) h1, :where(main) p:last-child { font-weight: 600; letter-spacing: -.025em; line-height: 1.1 }
+  :where(main) p:last-child { font-size: 1.65em }
+  main:not(.ready) { visibility: hidden }
   .playing main {
     position: fixed;
     inset: 0;
@@ -47,6 +50,37 @@
     opacity: 0;
   }
   .playing main h1 { font-size: clamp(32px, min(5.6vw, 9vh), 72px) }
+  #invitation-period { position: relative }
+  #invitation-dot {
+    position: absolute;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    clip-path: ellipse(50% 50%);
+    opacity: 0;
+    cursor: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #invitation-blank {
+    position: fixed;
+    inset: 0;
+    background: white;
+    pointer-events: none;
+  }
+  #invitation-answer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 16px;
+    caret-color: transparent;
+    pointer-events: none;
+  }
   footer {
     display: flex;
     align-items: center;
@@ -71,12 +105,23 @@
     touch-action: manipulation;
   }
   button:hover, button:focus-visible { color: #181b20 }
+  #pause:disabled { color: #575e68; opacity: .4; cursor: default }
   button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
   svg { height: 16px; width: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none }
 </style>
+<noscript><style>main:not(.ready) { visibility: visible }</style></noscript>
+<link rel="stylesheet" href="participate.css">
+<link rel="stylesheet" href="staking.css">
+<link rel="stylesheet" href="voting.css">
+<link rel="stylesheet" href="proposal.css">
+<link rel="stylesheet" href="trustee.css">
+<link rel="alternate" type="application/json" href="agents.json" title="Deployment and contract interfaces">
+<link rel="alternate" type="application/json" href="agents-readonly.json" title="Read-only actions">
+<link rel="modulepreload" href="invitation.mjs">
+<link rel="modulepreload" href="vault.mjs">
 </head>
 <body>
-<main>
+<main id="invitation" tabindex="-1">
   <h1 data-duration="3.3">An invitation to everyone.</h1>
   <p data-duration="5.2">This is a permissionless economic experiment, designed to sustain itself.</p>
   <p data-duration="1.81">Bring what you can.</p>
@@ -91,7 +136,7 @@
   <p data-duration="3.08">Governance belongs to the community.</p>
   <p data-duration="2.4">No permission required.</p>
   <p data-duration="3.57">Humans and autonomous agents alike are welcome.</p>
-  <p data-duration="6.4">Long after us.</p>
+  <p data-duration="6.4">Long after us<span id="invitation-period">.<button id="invitation-dot" type="button" aria-label="Respond to the invitation" hidden></button></span></p>
 </main>
 <footer hidden>
   <button type="button" id="sound">
@@ -99,128 +144,260 @@
     <span>Play with sound</span>
   </button>
   <button type="button" id="pause">Pause</button>
+  <button type="button" id="invitation-next" hidden></button>
 </footer>
-<audio preload="metadata" src="invitation.m4a"></audio>
-<script>
-  const audio = document.querySelector('audio');
-  const controls = document.querySelector('footer');
-  const sound = document.querySelector('#sound');
-  const label = sound.querySelector('span');
-  const pause = document.querySelector('#pause');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const lines = [...document.querySelectorAll('main > *')];
-  const effects = [];
-  const ease = 'ease-in-out';
-
-  // Each passage gets the screen to itself. The final line holds, then recedes into white.
-  function cue(element, frames, delay, duration) {
-    const effect = element.animate(frames, { delay, duration, fill: 'both' });
-    effect.pause();
-    effect.currentTime = 0;
-    effects.push(effect);
-  }
-  if (!motion.matches && Element.prototype.animate) {
-    document.body.classList.add('playing');
-    let start = 0;
-    for (const line of lines) {
-      const duration = Math.round(Number(line.dataset.duration) * 1000);
-      if (line === lines.at(-1)) {
-        cue(line, [
-          { opacity: 0, easing: ease },
-          { opacity: 1, offset: .13 },
-          { opacity: 1, offset: .255, easing: 'cubic-bezier(.38,.18,.65,.96)' },
-          { opacity: 0, offset: .94 },
-          { opacity: 0 }
-        ], start, duration);
-        cue(line, [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1)', offset: .255, easing: 'cubic-bezier(.44,.12,.58,.88)' },
-          { transform: 'scale(.035)' }
-        ], start, duration);
-      } else {
-        cue(line, [
-          { opacity: 0, transform: 'translateY(.2em)', easing: ease },
-          { opacity: 1, transform: 'none', offset: .16 },
-          { opacity: 1, transform: 'none', offset: .84, easing: ease },
-          { opacity: 0, transform: 'translateY(-.13em)' }
-        ], start, duration);
-      }
-      start += duration;
-    }
-    cue(controls, [{ opacity: 1, easing: ease }, { opacity: 0 }], start - 3050, 800);
-  }
-
-  let narrated = false, paused = false, finished = false;
-  let elapsed = 0, origin = performance.now(), frame;
-  const animated = effects.length > 0;
-  controls.hidden = false;
-  pause.hidden = !animated;
-
-  function finish() {
-    cancelAnimationFrame(frame);
-    finished = true;
-    controls.hidden = true;
-    document.querySelector('main').hidden = true;
-  }
-
-  function tick() {
-    if (finished || paused || document.hidden) return;
-    // Use the recording as the clock, including when audio is buffering.
-    elapsed = narrated ? audio.currentTime * 1000 : performance.now() - origin;
-    for (const effect of effects) effect.currentTime = elapsed;
-    controls.hidden = elapsed >= 41650;
-    if (!narrated && elapsed >= 46100) return finish();
-    frame = requestAnimationFrame(tick);
-  }
-
-  function silentFallback() {
-    sound.hidden = true;
-    if (!narrated) return;
-    narrated = false;
-    pause.hidden = !animated;
-    sync();
-  }
-
-  function sync() {
-    cancelAnimationFrame(frame);
-    if (finished) return;
-    pause.textContent = paused ? 'Resume' : 'Pause';
-    if (paused || document.hidden) {
-      audio.pause();
-      return;
-    }
-    origin = performance.now() - elapsed;
-    if (narrated) audio.play().catch(error => {
-      if (error.name !== 'AbortError') silentFallback();
-    });
-    if (animated) tick();
-  }
-
-  sound.onclick = () => {
-    if (narrated) {
-      audio.muted = !audio.muted;
-    } else {
-      narrated = true;
-      elapsed = 0;
-      paused = false;
-      pause.hidden = false;
-      audio.currentTime = 0;
-      sync();
-    }
-    label.textContent = audio.muted ? 'Unmute' : 'Mute';
-  };
-  pause.onclick = () => { paused = !paused; sync(); };
-  audio.onended = finish;
-  audio.onerror = silentFallback;
-  if (audio.error) silentFallback();
-  document.addEventListener('visibilitychange', sync);
-  document.addEventListener('keydown', event => {
-    if (event.code === 'Space' && !event.repeat && !controls.hidden && !pause.hidden && event.target === document.body) {
-      event.preventDefault();
-      pause.click();
-    }
-  });
-  sync();
-</script>
+<audio preload="metadata" data-src="invitation.m4a"></audio>
+<div id="invitation-blank" hidden></div>
+<textarea id="invitation-answer" rows="1" enterkeyhint="done" aria-label="Invitation response. Press Return to confirm."
+  autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" hidden disabled></textarea>
+<div id="participation" role="main" hidden>
+  <div class="stage">
+    <section id="actions" aria-labelledby="title">
+      <h1 id="title" tabindex="-1">Participate.</h1>
+      <div class="work" aria-live="polite" aria-atomic="true">
+        <div id="status">
+          <p id="message">Checking for maintenance…</p>
+          <button id="retry" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8A6.8 6.8 0 1 0 16 13M16.5 3.5V8H12"/></svg>
+            <span>Check again</span>
+          </button>
+        </div>
+        <button id="maintain" aria-description="Choose a maintenance action." hidden>
+          Maintain
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="personal" aria-description="Stake, unstake or claim rewards for your own wallet." hidden>
+          <span id="personal-label">Staking</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="wallet-retry" hidden>Couldn’t check your wallet. Try again.</button>
+        <button id="vote" hidden>
+          Vote
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="vote-retry" hidden>Couldn’t check voting. Try again.</button>
+        <button id="propose" hidden>
+          <span id="propose-label">Propose</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="nominate" hidden>
+          Nominate a module
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+        <button id="proposal-retry" hidden>Couldn’t check proposal rights. Try again.</button>
+        <div id="cancel-nominations" hidden></div>
+        <p id="nomination-status" role="status" hidden></p>
+        <button id="nomination-retry" hidden>Couldn’t check nominations. Try again.</button>
+        <button id="manage" hidden>
+          Manage pools
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+    <section id="pool-view" aria-labelledby="pool-title" hidden>
+      <h1 id="pool-title" tabindex="-1">Manage pools.</h1>
+      <p class="caption" id="pool-caption"></p>
+      <div id="pool-menu" role="group" aria-label="Your pools"></div>
+      <div id="pool-editor" hidden>
+        <div id="pool-overview"></div>
+        <div id="pool-position-actions"></div>
+        <div id="pool-form">
+          <div id="pool-fields"></div>
+          <div id="pool-changes" hidden></div>
+        </div>
+        <details id="pool-settings">
+          <summary>Pool details</summary>
+          <dl></dl>
+        </details>
+      </div>
+      <p id="pool-status" role="status"></p>
+      <div class="review-controls">
+        <button id="pool-back">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+        <button id="pool-refresh">Check again</button>
+      </div>
+    </section>
+    <section id="proposal" aria-labelledby="proposal-title" hidden>
+      <h1 id="proposal-title" tabindex="-1">Propose.</h1>
+      <p class="caption" id="proposal-mode"></p>
+      <div id="own-nominations" hidden>
+        <div id="active-nominations" hidden></div>
+        <p id="active-nomination-status" role="status" hidden></p>
+        <button id="active-nomination-retry" hidden>Couldn’t check nominations. Try again.</button>
+      </div>
+      <form id="proposal-form" hidden>
+        <label for="change">What would you like to change?</label>
+        <select id="change" required></select>
+        <div id="draft-fields" hidden>
+          <p id="draft-context"></p>
+          <label id="draft-address-label" hidden>Address
+            <textarea id="draft-address" rows="2" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="0x…"></textarea>
+          </label>
+          <label id="draft-share-label" hidden>Share of the position to withdraw (%)
+            <input id="draft-share" type="text" inputmode="decimal" autocomplete="off" placeholder="0.01 to 10">
+          </label>
+          <label>Reason (optional)
+            <textarea id="draft-reason" rows="2" placeholder="What should voters know?"></textarea>
+          </label>
+        </div>
+        <div id="draft-review" hidden></div>
+        <div class="review-controls" id="draft-submit" hidden>
+          <button class="primary" id="draft-run" type="submit">Review proposal</button>
+          <button id="draft-check" type="submit" hidden>Check compatibility</button>
+        </div>
+      </form>
+      <p role="status" id="draft-status"></p>
+      <div class="review-controls">
+        <button id="proposal-back">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+        <button id="proposal-refresh" hidden>Check again</button>
+      </div>
+    </section>
+    <section id="voting" aria-labelledby="voting-title" hidden>
+      <h1 id="voting-title" tabindex="-1">Vote.</h1>
+      <p id="vote-mode" class="caption"></p>
+      <p id="vote-status" role="status" hidden></p>
+      <div id="ballots"></div>
+      <div id="reviewed-votes"></div>
+      <div class="review-controls">
+        <button id="vote-back">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+        <button id="vote-refresh" hidden>Check again</button>
+      </div>
+    </section>
+    <section id="staking" aria-labelledby="staking-title" hidden>
+      <h1 id="staking-title" tabindex="-1">Staking.</h1>
+      <p id="holder-mode" class="caption"></p>
+      <div id="holder-state" role="status"></div>
+      <button id="holder-retry" hidden>Check again</button>
+      <form id="holder-form" hidden novalidate>
+        <div id="holder-actions" role="group" aria-label="Staking actions">
+          <button type="button" data-choice="stake">Stake</button>
+          <button type="button" data-choice="unstake">Unstake</button>
+          <button type="button" data-choice="claim">Claim</button>
+        </div>
+        <div id="holder-amount">
+          <label for="amount" id="amount-label">CULT to stake</label>
+          <div class="amount-row">
+            <input id="amount" type="text" inputmode="decimal" placeholder="0" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="holder-balance holder-error">
+            <button id="max" type="button">Max</button>
+          </div>
+        </div>
+        <p id="holder-balance"></p>
+        <p id="holder-error" role="alert"></p>
+        <div id="holder-result" hidden>
+          <div id="holder-effects" role="status"></div>
+          <details id="holder-technical"><summary>Call details</summary><div id="holder-calls"></div></details>
+        </div>
+        <div class="review-controls">
+          <button id="holder-run" class="primary" type="submit">Preview stake</button>
+          <button id="holder-apply" class="primary" type="button" hidden>Review transaction</button>
+        </div>
+      </form>
+      <div class="review-controls holder-footer">
+        <button id="holder-back">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+      </div>
+    </section>
+    <section id="detail" aria-labelledby="preview-title" hidden>
+      <h1 id="preview-title" tabindex="-1">Maintenance.</h1>
+      <p class="caption" id="disclaimer" aria-live="polite"></p>
+      <p class="caption" id="maintenance-warning" role="status" hidden></p>
+      <div id="effects"></div>
+      <div class="review-controls">
+        <button id="back">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
+          Back
+        </button>
+        <button id="maintenance-review" class="primary" aria-haspopup="dialog" hidden>Review</button>
+        <button id="maintenance-refresh">Check again</button>
+      </div>
+      <p id="maintenance-status" role="status" hidden></p>
+      <details id="technical">
+        <summary>Details</summary>
+        <div id="calls"></div>
+      </details>
+    </section>
+  </div>
+  <div class="tools">
+    <div id="tx-activity" hidden>
+      <button id="tx-open" aria-haspopup="dialog"><span id="tx-summary" role="status"></span></button>
+      <a id="tx-explorer" target="_blank" rel="noopener noreferrer" hidden>Etherscan ↗</a>
+    </div>
+    <a id="replay" href="#invitation">An invitation to everyone</a>
+    <span id="wallet-controls">
+      <button id="wallet" class="connect" aria-haspopup="dialog">Connect wallet</button>
+      <button id="copy-address" aria-label="Copy wallet address" title="Copy wallet address" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="7" y="7" width="10" height="11" rx="2"/>
+          <path d="M12.5 4.5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 1.5 1.95"/>
+        </svg>
+      </button>
+      <span id="copy-status" role="status"></span>
+    </span>
+    <span class="network">Ethereum mainnet</span>
+  </div>
+</div>
+<dialog id="wallet-dialog" aria-labelledby="wallet-title">
+  <h2 id="wallet-title">Wallet.</h2>
+  <p id="wallet-mode">Ethereum mainnet. You confirm each transaction in your wallet.</p>
+  <div id="wallet-options">
+    <button id="metamask">Connect MetaMask</button>
+    <button id="safe" hidden>Connect Safe</button>
+  </div>
+  <div id="pairing" hidden>
+    <button id="copy-code" class="primary">Copy pairing code</button>
+    <p>Open <a href="https://app.safe.global/" target="_blank" rel="noopener noreferrer">Safe in your browser ↗</a>, select WalletConnect and paste the code. Confirm the connection to this DAO.</p>
+    <p>Keep this tab open while we check your Safe.</p>
+  </div>
+  <div id="wallet-info" hidden>
+    <p id="account"></p>
+    <button id="copy-account" aria-live="polite">Copy address</button>
+    <p id="copy-help" role="status"></p>
+    <p id="chain"></p>
+    <button id="forget">Disconnect</button>
+  </div>
+  <p role="status" id="wallet-message"></p>
+  <button id="close-wallet">Close</button>
+</dialog>
+<dialog id="tx-dialog" aria-labelledby="tx-title">
+  <p class="network">Ethereum mainnet</p>
+  <h2 id="tx-title" tabindex="-1" autofocus></h2>
+  <div id="tx-description"></div>
+  <dl>
+    <dt>From</dt><dd id="tx-from"></dd>
+    <dt id="tx-target-label">Contract</dt><dd id="tx-to"></dd>
+  </dl>
+  <details id="tx-details">
+    <summary>Call details</summary>
+    <code id="tx-data"></code>
+  </details>
+  <p id="tx-notice"></p>
+  <p id="tx-status" role="status"></p>
+  <p id="tx-hash"></p>
+  <div id="tx-resolution" hidden>
+    <label><input type="checkbox" id="tx-checked"><span id="tx-acknowledgement"></span></label>
+    <button id="tx-refresh" disabled>Clear local reminder and refresh</button>
+  </div>
+  <div class="review-controls">
+    <button id="tx-close">Back</button>
+    <button id="tx-recheck" hidden>Check again</button>
+    <button id="tx-dismiss" hidden>Clear result</button>
+    <button id="tx-submit" class="primary"></button>
+  </div>
+  <details id="tx-others" hidden>
+    <summary>Other requests in this tab</summary>
+    <div id="tx-list"></div>
+  </details>
+</dialog>
+<script type="module" src="participate.mjs"></script>
 </body>
 </html>

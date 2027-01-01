@@ -1,0 +1,56 @@
+#voting { width: min(31.5rem, 100%) }
+#voting-title { font-size: clamp(35px, 4vw, 46px) }
+#voting .caption, #vote-status {
+  font-size: 15px;
+  color: var(--quiet);
+  margin: .85rem auto 0;
+}
+#vote-status { margin-top: 1.6rem }
+#ballots, #reviewed-votes { text-align: left; overflow-wrap: anywhere }
+#ballots article, #reviewed-votes:not(:empty) { margin-top: clamp(1.8rem, 4.25vh, 2.5rem) }
+#ballots h2 {
+  font: 560 clamp(20px, 2vw, 23px)/1.25 var(--display);
+  letter-spacing: -.018em;
+  margin: .35rem 0;
+}
+#ballots h2:focus { outline: none }
+#ballots p, #reviewed-votes p {
+  color: #434954;
+  font-size: clamp(16px, 1.5vw, 18px);
+  max-width: none;
+  margin: .3rem 0 0;
+  text-wrap: pretty;
+}
+#ballots details, #reviewed-votes { font-size: 14px; color: var(--quiet) }
+#ballots article > p { font-size: 16px; color: #555d68 }
+#ballots details summary { font-weight: 400; font-size: 13px }
+#ballots .weight { color: #181b20; font-size: 15px; font-weight: 500; margin-top: .55rem }
+#ballots details p, #ballots blockquote, #reviewed-votes .vote-tally { font-size: 15px; margin: 0 0 .6rem }
+#ballots blockquote { white-space: pre-wrap; unicode-bidi: plaintext }
+#ballots code { font-size: 13px }
+#ballots details[open] { margin-bottom: 1rem }
+.vote-options { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .9rem }
+.vote-options button {
+  color: #181b20;
+  font-size: 16px;
+  font-weight: 520;
+  border: 1px solid #c7cad0;
+  border-radius: 2rem;
+  min-width: 4.3rem;
+  padding-inline: 1.05rem;
+  justify-content: center;
+}
+.vote-options button:last-child { color: var(--quiet); border-color: transparent; padding-inline: .6rem }
+.vote-options button:hover, .vote-options button:focus-visible { border-color: #181b20; color: #181b20 }
+#voting button:disabled { cursor: progress; opacity: .55 }
+#reviewed-votes { font-size: 15px }
+#reviewed-votes p { margin: 0 0 .45rem; font-size: 16px }
+#reviewed-votes .vote-tally { white-space: pre-line; color: var(--quiet) }
+#reviewed-votes button { padding: 0; font-size: 15px; color: #181b20 }
+#reviewed-votes button:hover { text-decoration: underline; text-underline-offset: .28em }
+#vote-back, #vote-refresh { font-size: 16px }
+@media (max-width: 420px) {
+  .vote-options { gap: .35rem }
+  .vote-options button { font-size: 15px; padding-inline: .72rem }
+  .vote-options button:last-child { padding-inline: .32rem }
+}

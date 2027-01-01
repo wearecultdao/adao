@@ -402,5 +402,6 @@
       }
     ],
     "manualFollowUp": "Participants separately queue and execute successful proposals through the legacy Governor according to its state and timelock."
-  }
+  },
+  "readOnlyInterface": "./agents-readonly.json"
 }
