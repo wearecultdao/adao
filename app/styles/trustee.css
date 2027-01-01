@@ -12,7 +12,7 @@
 }
 #pool-status { color: var(--warning) }
 #pool-status:empty, #pool-form .pool-note:empty, #pool-menu:empty, #pool-position-actions:empty { display: none }
-#pool-menu button:hover { text-decoration: underline; text-underline-offset: .25em }
+#pool-menu button:hover:not([aria-pressed=true]) { text-decoration: underline; text-underline-offset: .25rem }
 #pool-menu {
   margin: .5rem auto 1.5rem;
   display: flex;
@@ -21,8 +21,8 @@
   align-items: center;
   column-gap: 1rem;
 }
-#pool-menu button, #pool-menu span { font: 500 1rem/1.4 var(--display); padding-inline: .5rem }
-#pool-menu [aria-pressed=true] { text-decoration: underline; text-underline-offset: .4em; color: var(--ink) }
+#pool-menu button, #pool-menu span { font-weight: 500; line-height: normal; padding-inline: .5rem }
+#pool-menu [aria-pressed=true] { text-decoration: underline; text-underline-offset: .5rem; color: var(--ink) }
 #pool-ranges, #pool-automation, .pool-presets {
   text-align: left;
   display: grid;
@@ -104,7 +104,7 @@
 #pool-form .pool-presets .pool-setting { margin-top: 0 }
 #pool-form .pool-presets h3 { font-weight: 500; font-size: 1rem }
 .pool-range-state, .pool-range-line { letter-spacing: normal; color: var(--quiet) }
-.pool-range-state { font: 400 .875rem/1.4 var(--display) }
+.pool-range-state { font: 400 .875rem/1.4 var(--text) }
 .pool-range-line { font-size: .875rem }
 .pool-range-summary {
   display: grid;

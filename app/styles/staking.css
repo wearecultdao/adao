@@ -61,7 +61,10 @@
 #max {
   padding-inline: .75rem;
   font-size: .875rem;
-  border-block: 6px solid transparent;
+  /* Keep a 44px target and 8px corners on the inset fill. */
+  --inset: 6px;
+  border-block: var(--inset) solid transparent;
+  border-radius: .5rem / calc(.5rem + var(--inset));
   background-clip: padding-box;
 }
 #max:enabled { color: var(--ink); background-color: var(--surface) }

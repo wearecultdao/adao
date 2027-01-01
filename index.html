@@ -15,7 +15,8 @@
     margin: 0;
     background: #fff;
     color: #181b20;
-    font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+    --text: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+    font-family: var(--text);
     text-align: center;
     -webkit-font-smoothing: antialiased;
   }
@@ -98,7 +99,7 @@
     border: 0;
     background: transparent;
     color: #575e68;
-    font-family: inherit;
+    font-family: var(--text);
     font-weight: 500;
     font-size: 14px;
     cursor: pointer;
