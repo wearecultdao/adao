@@ -239,16 +239,18 @@
   pointer-events: none;
 }
 .pool-span { background: #545b61; height: 3px }
+.pool-rail.in-range .pool-span { background: #14804a }
+.pool-rail.out-of-range .pool-span { background: #c23430 }
 .pool-marker {
   width: 2px;
-  height: 28px;
+  height: 20px;
   transform: translate(-50%,-50%);
   background: var(--ink);
   right: auto;
   z-index: 2;
   box-shadow: 0 0 0 1px white;
 }
-.current .pool-marker { height: 22px }
+.current .pool-marker { height: 14px }
 .current .pool-span::before, .current .pool-span::after {
   content: '';
   position: absolute;
@@ -257,7 +259,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #545b61;
+  background: inherit;
   transform: translate(-50%,-50%);
 }
 .current .pool-span::after { left: 100% }

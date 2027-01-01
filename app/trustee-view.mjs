@@ -94,6 +94,7 @@ function overview(info) {
     const upper = range ? s.upper : s.manualUpperTick;
     if (showRange && lower >= -887272 && upper <= 887272 && upper > lower) {
       const bar = element('div', null, 'pool-rail current');
+      if (range) bar.classList.add(inside ? 'in-range' : 'out-of-range');
       const padding = (upper - lower) / 16;
       const start = Math.min(lower,spotTick) - padding, end = Math.max(upper,spotTick) + padding;
       const offset = tick => (end - tick) * 100 / (end - start);
