@@ -25,78 +25,91 @@
     "executionEnabled": false,
     "network": "Ethereum mainnet",
     "chainId": 1,
-    "deploymentBlock": 26743689,
-    "deploymentTransaction": "0xc47232fbb23db7b2443e4f767d2fb56391b66407ca76550d917463f9ae946a20",
+    "deploymentBlock": 26757262,
+    "deploymentTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
     "contracts": {
       "governor": {
         "interface": "CommunityGovernor",
-        "address": "0x211a4f9a86A1A9D8a4706B11722355f34F936f06",
-        "etherscan": "https://etherscan.io/address/0x211a4f9a86A1A9D8a4706B11722355f34F936f06#code",
+        "address": "0x8FAE1282F6aEf0EeD7333B33e61AA7F3287adac7",
+        "etherscan": "https://etherscan.io/address/0x8FAE1282F6aEf0EeD7333B33e61AA7F3287adac7#code",
         "abi": "./abi/CommunityGovernor.json",
-        "abiSha256": "19143354620b4ad44996b28d4f13b6bf8aa5941417e24bfe6a55c68a06d1987e",
-        "runtimeKeccak256": "0xbdf279ce934b112bba50e8d4f587c67e6ebe2e0ce5b349f377875ace51beaeda"
+        "abiSha256": "fef2a754fd9f953d28ebcb5fcfdc8d39980ca887c229e5f201dba24897b5196f",
+        "runtimeKeccak256": "0x9f24acc4e0ec14a5bf811bdcb0d590bbe8886de05ab5f8aa5e9d529bec437754",
+        "creationBlock": 26757262,
+        "creationTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
+        "etherscanMatch": "exact"
       },
       "registry": {
         "interface": "ModuleRegistry",
-        "address": "0xcB1D8b246c10F5fc738650c59233366271dEe796",
-        "etherscan": "https://etherscan.io/address/0xcB1D8b246c10F5fc738650c59233366271dEe796#code",
+        "address": "0x02A34E113Fb73E77da8Ff86f8D98E40b8A635Fb5",
+        "etherscan": "https://etherscan.io/address/0x02A34E113Fb73E77da8Ff86f8D98E40b8A635Fb5#code",
         "abi": "./abi/ModuleRegistry.json",
-        "abiSha256": "2c5c2f3988fc979705fbdb510ed18d61cfd71d61c8f35c0d6b051d94b46a15f1",
-        "runtimeKeccak256": "0x328f88c63d17e6d696d5e27ea800e199fe44c5544357794edfa66cab5161c6f7"
+        "abiSha256": "4fcc35e42ffdce608a1502909aab9cd64c902204b239596e3549dbdd406f8c13",
+        "runtimeKeccak256": "0xc225f725714e7dba30d2cd2bcc43d8474410117f65ed3f4b8c855eb514cea731",
+        "creationBlock": 26757262,
+        "creationTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
+        "etherscanMatch": "exact"
       },
       "treasury": {
         "interface": "CommunityTreasury",
-        "address": "0x0e24fe2211EE9B1c098538a3c42e5008b19EE29E",
-        "etherscan": "https://etherscan.io/address/0x0e24fe2211EE9B1c098538a3c42e5008b19EE29E#code",
+        "address": "0x87C46Dfe3eEDAb7823Be50Afe4c5b4443066175c",
+        "etherscan": "https://etherscan.io/address/0x87C46Dfe3eEDAb7823Be50Afe4c5b4443066175c#code",
         "abi": "./abi/CommunityTreasury.json",
         "abiSha256": "e38d906d87e89c538e31daf4bc9b616c9d2072d7553c81d897705a79dba69903",
-        "runtimeKeccak256": "0xcef8b6ccc2e07154b5c0ec1677ce295805bb3673211b62bc2a92fd824a0fc979"
+        "runtimeKeccak256": "0x96a09266e38c99fc2300f5e443c571473754201e409a651cc40cdbc10925fad4",
+        "creationBlock": 26757262,
+        "creationTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
+        "etherscanMatch": "exact"
       },
       "vault": {
         "interface": "CommunityStakingVault",
-        "address": "0x98fb6D35A9E3C48A144586cD6a2949Bf828d4c66",
-        "etherscan": "https://etherscan.io/address/0x98fb6D35A9E3C48A144586cD6a2949Bf828d4c66#code",
+        "address": "0x624cb9e13F48C1836c757902988B715b38A5f008",
+        "etherscan": "https://etherscan.io/address/0x624cb9e13F48C1836c757902988B715b38A5f008#code",
         "abi": "./abi/CommunityStakingVault.json",
         "abiSha256": "be3f994f58ebf065be6c5378605de3125c929c6baf12a64b8f4b7f7861eba304",
-        "runtimeKeccak256": "0xa779a6dd2de16981364430088eb8ee38fdea0075b29f3eb2e3bbfdb2eb3efa05"
+        "runtimeKeccak256": "0x26ad9a22634a10f2b59dda75d37754cbbd0303c829085b6da9fda75cd9c68193",
+        "creationBlock": 26757262,
+        "creationTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
+        "etherscanMatch": "similar"
       },
       "delegatee": {
         "interface": "LegacyVoteDelegate",
-        "address": "0xE1Fe8729601E974BdE72077d7e54B44c239EDEAF",
-        "etherscan": "https://etherscan.io/address/0xE1Fe8729601E974BdE72077d7e54B44c239EDEAF#code",
+        "address": "0x154a00fFcf4A16f828Bd822Ce30a3d15491EC95D",
+        "etherscan": "https://etherscan.io/address/0x154a00fFcf4A16f828Bd822Ce30a3d15491EC95D#code",
         "abi": "./abi/LegacyVoteDelegate.json",
         "abiSha256": "6a549539982896433abb6aa245c2b0e06bcc1bc2147ad6606a9cf4e354a617a0",
-        "runtimeKeccak256": "0xfecef080eae94a6d592b2aa6eadbe37236f2b4b898e0aac0b50845b1f3b042d2"
+        "runtimeKeccak256": "0xfecef080eae94a6d592b2aa6eadbe37236f2b4b898e0aac0b50845b1f3b042d2",
+        "creationBlock": 26757262,
+        "creationTransaction": "0x4377b329873540202f27ebf10693b6b7dbe30ee7e86664403c6c216e6f6319d9",
+        "etherscanMatch": "similar"
       },
       "moduleA": {
         "interface": "CultPoolModule",
-        "address": "0x8D054DAb774f5439FfaaE99596F4C32D95f0A778",
-        "etherscan": "https://etherscan.io/address/0x8D054DAb774f5439FfaaE99596F4C32D95f0A778#code",
+        "address": "0x7E305b70e526cD0Cdcac973E035110204f83A614",
+        "etherscan": "https://etherscan.io/address/0x7E305b70e526cD0Cdcac973E035110204f83A614#code",
         "abi": "./abi/CultPoolModuleA.json",
-        "abiSha256": "14992201ca539fd10a145206ec8fc4a0b1f0d9d5b42e3cc1238e42f25d6ebf7a",
-        "runtimeKeccak256": "0xe3ee59e8e1a33f2d62e36325c1a29c2c1e6fd6d44c20cc44ac7679487b27439e"
+        "abiSha256": "e49ad4b08bcdced2bbec0f9145d0126e8d95928836ee268d1517720bc443ce14",
+        "runtimeKeccak256": "0x9c6817a6dd5038db47d92560ffe2ae8468307f0672131c33145b5b53ecd6c2c1",
+        "creationBlock": 26757302,
+        "creationTransaction": "0x784376d1d33e1e19f778fd8c414cd3a4df710965b46699e5d296838cf02b3232",
+        "etherscanMatch": "exact"
       },
       "moduleB": {
         "interface": "CultPoolModule",
-        "address": "0xB605312CD369be9038FfD77023c7D563da5431C9",
-        "etherscan": "https://etherscan.io/address/0xB605312CD369be9038FfD77023c7D563da5431C9#code",
+        "address": "0xFa317e2407C1d33E85104948f1c473CF6733c4d0",
+        "etherscan": "https://etherscan.io/address/0xFa317e2407C1d33E85104948f1c473CF6733c4d0#code",
         "abi": "./abi/CultPoolModuleB.json",
-        "abiSha256": "14992201ca539fd10a145206ec8fc4a0b1f0d9d5b42e3cc1238e42f25d6ebf7a",
-        "runtimeKeccak256": "0xe3ee59e8e1a33f2d62e36325c1a29c2c1e6fd6d44c20cc44ac7679487b27439e"
+        "abiSha256": "e49ad4b08bcdced2bbec0f9145d0126e8d95928836ee268d1517720bc443ce14",
+        "runtimeKeccak256": "0x9c6817a6dd5038db47d92560ffe2ae8468307f0672131c33145b5b53ecd6c2c1",
+        "creationBlock": 26757321,
+        "creationTransaction": "0xcc9f225c788a3a9b25fb306028e5e69e74719bb7e1985edff15c3801a5a7b0b8",
+        "etherscanMatch": "exact"
       }
     },
-    "abiPackage": {
-      "scope": "all",
-      "url": "./abi/all.zip",
-      "sha256": "93b4f63e49e6386d5563adbf65a97acd488fefe4f9e611514d5253d1854fd8fb",
-      "buildLockSha256": "a9cf262ba36bba0bdc39a22a8f09b1eeea823d81a526b3000175bdc3a9952a90"
-    },
-    "coreAbiPackage": {
-      "scope": "core",
-      "url": "./abi/core.zip",
-      "sha256": "3d30163b610b04ef1c5047ccb6e86f86e46453a0a25abe385806fd7d16f6b6a1",
-      "buildLockSha256": "a9cf262ba36bba0bdc39a22a8f09b1eeea823d81a526b3000175bdc3a9952a90"
-    }
+    "buildLockSha256": "b7f452e7d186fec5895ef75db937ea119176b92cc95e296fcfe52f74da7a29b5",
+    "activationBlock": 26757321,
+    "activationTransaction": "0xcc9f225c788a3a9b25fb306028e5e69e74719bb7e1985edff15c3801a5a7b0b8",
+    "etherscanCheckedAt": "2027-01-01T12:43:50+00:00"
   },
   "participation": {
     "mode": "read_only",
@@ -107,7 +120,7 @@
     "personalStake": "Stakers share in dCULT distributions. They choose when to claim, unstake their available personal balance and hold or sell their own CULT. Sale proceeds depend on liquidity.",
     "vaultStake": "Vault principal is permanently staked. Public calls grant no ownership of donations, Vault principal or module capital.",
     "beforeActing": [
-      "This read-only manifest lists seven verified Ethereum mainnet contracts. It grants no transaction authority.",
+      "This read-only manifest lists seven Ethereum mainnet contracts. It grants no transaction authority. Check the match type for each address on Etherscan. A similar match does not verify constructor arguments.",
       "Independently verify the chain, code, interfaces and contract bindings. Read current membership and roles on-chain.",
       "Check the latest state, deadlines and proofs. Simulate from the intended caller and check the total cost. Skip empty, ineligible or already completed work.",
       "Recheck before submitting. Confirm the receipt, expected events and state change before considering any retry."
@@ -126,14 +139,18 @@
     "buyback": {
       "pair": "CULT/WETH",
       "venue": "Uniswap V2",
-      "source": "Collected pool fees, separate from idle principal"
+      "source": "Collected pool fees, separate from idle principal",
+      "modules": [
+        "moduleA",
+        "moduleB"
+      ]
     },
     "grossCultSplitBps": {
       "vault": 5000,
       "dCULTStakingAndDistributor": 5000
     },
-    "distribution": "The Vault permanently stakes its half. It also earns a pro rata share of the distributor’s half as a staker. Only those rewards flow from the Vault to the Treasury. Transfer taxes and rounding affect receipts.",
-    "reinvestment": "The Treasury holds CULT until settlement. Approved modules receive net WETH in the same transaction. The two launch modules split proceeds equally while they are the only recipients."
+    "distribution": "Both launch modules split CULT buybacks equally between the Vault and the dCULT distributor. The Vault permanently stakes its half. Only its share of distributor rewards goes to the Treasury. Transfer taxes and rounding affect receipts.",
+    "reinvestment": "The Treasury holds CULT until settlement. The two launch modules split net WETH equally while they are the only recipients. With both categories present, stable modules together receive the smaller of 20% and their share by count. Standard modules receive the rest. Within each category recipients share equally, subject to rounding. A single category receives 100%."
   },
   "publicMaintenance": [
     {
@@ -267,7 +284,11 @@
         "rebalanceMode()",
         "positionTokenId()",
         "trustee()",
-        "secondTrustee()"
+        "secondTrustee()",
+        "lastRebalanceTimestamp()",
+        "automationRebalanceCooldown()",
+        "outOfRangeWait()",
+        "outOfRangeSince()"
       ],
       "when": "Call checkUpkeep with empty bytes from the intended sender. If upkeepNeeded is true, simulate with the returned performData and recheck the action before sending.",
       "effect": "Run one eligible action. Fee collection and idle top-ups are public. For non-trustees, rule-based rebalancing and observation through upkeep require public mode, an open position and at least one trustee. Direct observeRange remains public."
@@ -294,7 +315,9 @@
     },
     "moduleListingOrRemoval": {
       "minTurnoutBps": 500,
-      "approval": "yes >= 2 * no"
+      "approval": "yes >= 2 * no",
+      "maxModules": 10,
+      "review": "The DAO votes on each independently deployed candidate. Check its code, custody, trustee permissions, Governor-controlled exits and 50/50 CULT payout path. The registry checks declarations and interfaces. These checks cannot guarantee a third-party strategy follows the launch rules."
     },
     "partialExit": {
       "minTurnoutBps": 1000,
@@ -306,7 +329,7 @@
       "minYesBpsOfBasis": 2500,
       "approval": "yes >= 2 * no"
     },
-    "trustees": "The nomination role and each module have two independent trustee slots. Either nomination trustee can nominate. Either module trustee can open and manage that position. Only a DAO vote can fill, replace or clear a slot. Trustees cannot withdraw capital. Only trustees can manually rebalance. The cooldown and out-of-range wait apply to rule-based rebalancing only.",
+    "trustees": "Nominations and each launch module have two independent trustee slots. Either nomination trustee may nominate a deployed module. Only the DAO can fill, replace or clear a slot after launch. Only module trustees can open a position or manually rebalance it. They cannot withdraw launch capital.",
     "separatePublicCalls": [
       {
         "targets": [
@@ -324,10 +347,11 @@
         "reads": [
           "pendingExit(address)",
           "state(uint256)",
-          "exitBps(uint256)"
+          "exitBps(uint256)",
+          "nextPartialExitAt(address)"
         ],
-        "when": "Only for a pending DAO-approved withdrawal, with its fixed module and share. Respect the partial exit cooldown.",
-        "effect": "Execute once through the fixed CULT buyback and distribution. The caller cannot choose a recipient. Check for ExitExecuted."
+        "when": "A DAO-approved exit is pending for the specified module and share. Partial exits must wait 30 days after the last executed partial exit on that module.",
+        "effect": "Execute the approved exit once. The caller cannot choose a recipient. The launch modules use the fixed CULT buyback and split. Check ExitExecuted."
       }
     ],
     "proposalStake": {
@@ -343,6 +367,16 @@
       "minimumSecondsBetweenChanges": 7776000,
       "minYesBpsOfBasis": 2500,
       "approval": "yes >= 2 * no"
+    },
+    "launchRebalancing": {
+      "modules": [
+        "moduleA",
+        "moduleB"
+      ],
+      "initialMode": "trustees",
+      "minimumIntervalSeconds": 86400,
+      "initialOutOfRangeWaitSeconds": 2592000,
+      "timing": "Opening a position or rebalancing starts a shared 24-hour minimum for both trustees and rule-based calls on that module. The automation cooldown can be longer. The additional observed wait applies only to out-of-range rules."
     }
   },
   "legacy": {

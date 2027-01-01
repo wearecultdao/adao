@@ -35,6 +35,11 @@
         "internalType": "enum ModuleCategory",
         "name": "category_",
         "type": "uint8"
+      },
+      {
+        "internalType": "address",
+        "name": "bridge_",
+        "type": "address"
       }
     ],
     "stateMutability": "nonpayable",
@@ -93,6 +98,11 @@
   {
     "inputs": [],
     "name": "PriceDeviation",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RebalanceCooldown",
     "type": "error"
   },
   {
@@ -606,6 +616,19 @@
         "internalType": "int24",
         "name": "",
         "type": "int24"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "bridge",
+    "outputs": [
+      {
+        "internalType": "contract IUniswapV3Pool",
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",
