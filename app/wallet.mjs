@@ -96,6 +96,7 @@ function clear(text = '') {
   trigger.classList.add('connect');
   trigger.textContent = 'Connect wallet';
   el('wallet-title').textContent = 'Wallet.';
+  el('wallet-mode').hidden = false;
   el('wallet-options').hidden = false;
   el('pairing').hidden = el('wallet-info').hidden = true;
   account.textContent = network.textContent = '';
@@ -119,6 +120,7 @@ function display(name, address, description, mainnet = true) {
   message.textContent = '';
   el('pairing').hidden = true;
   el('wallet-info').hidden = false;
+  el('wallet-mode').hidden = true;
   trigger.classList.remove('connect');
   const provider = document.createElement('span');
   provider.textContent = name;

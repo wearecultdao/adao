@@ -181,7 +181,7 @@ export function buildEditor(info, { edit, review }, resume) {
       undo.setAttribute('aria-label', 'Undo ' + methodLabel(key,s,info));
       actions.append(undo);
       if (request) {
-        const check = button('Review', () => review(request, check, summary), 'primary');
+        const check = button('Review', () => review(request, check), 'primary');
         check.dataset.method = request.method;
         check.setAttribute('aria-label', 'Review ' + methodLabel(key,s,info));
         actions.append(check);
@@ -205,6 +205,9 @@ export function buildEditor(info, { edit, review }, resume) {
     direct(manual,'setManualRangeEnabled',s.manualRangeEnabled ? 'Disable manual range' : 'Enable saved range once',
       [!s.manualRangeEnabled]);
   }
+  const trigger = section(ranges,'trigger','Rebalance trigger');
+  field(trigger,'setRebalanceTrigger','Rebalance trigger',!s.rebalanceTriggerEnabled);
+  direct(trigger,'clearRebalanceTrigger','Clear trigger');
   const presets = section(ranges,'presets','Next ranges');
   presets.append(element('h3','Next ranges'));
   const pair = group(presets,null,'pool-presets');
@@ -214,9 +217,6 @@ export function buildEditor(info, { edit, review }, resume) {
     field(pair,key,i ? 'Exit above' : 'Exit below',!s[activation[key]]);
   }
   direct(presets,'clearNextRanges','Clear both presets');
-  const trigger = section(ranges,'trigger','Rebalance trigger');
-  field(trigger,'setRebalanceTrigger','Rebalance trigger',!s.rebalanceTriggerEnabled);
-  direct(trigger,'clearRebalanceTrigger','Clear trigger');
 
   const automation = section(fields,'automation','Automation settings');
   const rules = section(automation,'rules','Automation');
@@ -244,7 +244,19 @@ export function buildEditor(info, { edit, review }, resume) {
   }, 'pool-jump');
   jump.setAttribute('aria-controls',changes.id);
   fields.append(jump);
-  fields.oninput = () => update();
+  // An input that was in view can be covered when the first draft reveals
+  // the sticky shortcut. Never shift a slider under a dragging finger.
+  function keepVisible(field) {
+    if (!field.matches('input[type=number],select')) return;
+    requestAnimationFrame(() => {
+      if (!jump.hidden && field === document.activeElement &&
+          field.getBoundingClientRect().bottom + 6 > jump.getBoundingClientRect().top) {
+        field.scrollIntoView({block:'center'});
+      }
+    });
+  }
+  for (const section of [ranges,automation]) section.addEventListener('focusin', event => keepVisible(event.target));
+  fields.oninput = event => { update(); keepVisible(event.target); };
   update(false);
   return { snapshot: () => ({identity, open:[...fields.querySelectorAll('details[open]')].map(box => box.id),
     drafts:drafts.map(({key, baseline, values, explicit}) => ({key, baseline, values, explicit}))}) };

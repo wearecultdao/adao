@@ -34,12 +34,12 @@ export function setupNominations({ onChange }) {
       button.textContent = 'Cancel nomination #' + item.id;
       if (view === inline) {
         const title = document.createElement('h2');
-        const address = document.createElement('span');
-        address.textContent = short(item.recipient);
-        title.append('Your nomination · ', address);
+        title.textContent = 'Your nomination';
+        const address = document.createElement('p');
+        address.textContent = 'Module · ' + short(item.recipient);
         const deadline = document.createElement('p');
-        deadline.textContent = 'Voting ends on ' + time(item.closesAt) + '.';
-        list.append(title, deadline);
+        deadline.textContent = 'Voting ends ' + time(item.closesAt) + '.';
+        list.append(title, address, deadline);
       } else {
         button.append(el('nominate').querySelector('svg').cloneNode(true));
       }
@@ -82,7 +82,7 @@ export function setupNominations({ onChange }) {
       message.hidden = true;
       reviewTransaction({
         wallet, to: governor, data: result.data, title: 'Cancel nomination #' + item.id,
-        description: 'End this vote and withdraw your nomination. The module stays deployed. This cannot be undone.\nModule · ' + item.recipient,
+        description: 'Permanently end this vote. The module stays deployed.\nModule · ' + item.recipient,
         async recheck() {
           if (!current()) return false;
           const next = await simulateCancellation(wallet.address, item.id);

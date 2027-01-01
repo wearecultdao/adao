@@ -238,11 +238,11 @@
           <label id="draft-share-label" hidden>Share of the position to withdraw (%)
             <input id="draft-share" type="text" inputmode="decimal" autocomplete="off" placeholder="0.01 to 10">
           </label>
-          <label>Reason (optional)
+          <label>Public reason (optional)
             <textarea id="draft-reason" rows="2" placeholder="What should voters know?"></textarea>
           </label>
         </div>
-        <div id="draft-review" hidden></div>
+        <div id="draft-review" role="status" hidden></div>
         <div class="review-controls" id="draft-submit" hidden>
           <button class="primary" id="draft-run" type="submit">Review proposal</button>
           <button id="draft-check" type="submit" hidden>Check compatibility</button>
@@ -273,7 +273,6 @@
     </section>
     <section id="staking" aria-labelledby="staking-title" hidden>
       <h1 id="staking-title" tabindex="-1">Staking.</h1>
-      <p id="holder-mode" class="caption"></p>
       <div id="holder-state" role="status"></div>
       <button id="holder-retry" hidden>Check again</button>
       <form id="holder-form" hidden novalidate>
@@ -293,7 +292,6 @@
         <p id="holder-error" role="alert"></p>
         <div id="holder-result" hidden>
           <div id="holder-effects" role="status"></div>
-          <details id="holder-technical"><summary>Call details</summary><div id="holder-calls"></div></details>
         </div>
         <div class="review-controls">
           <button id="holder-run" class="primary" type="submit">Preview stake</button>
@@ -330,7 +328,14 @@
   <div class="tools">
     <div id="tx-activity" hidden>
       <button id="tx-open" aria-haspopup="dialog"><span id="tx-summary" role="status"></span></button>
+      <details id="tx-others" hidden>
+        <summary aria-label="Other requests in this tab"></summary>
+        <div id="tx-list"></div>
+      </details>
       <a id="tx-explorer" target="_blank" rel="noopener noreferrer" hidden>Etherscan ↗</a>
+      <button id="tx-dismiss" aria-label="Clear result from this tab" title="Clear result" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M5 15L15 5"/></svg>
+      </button>
     </div>
     <a id="replay" href="#invitation">An invitation to everyone</a>
     <span id="wallet-controls">
@@ -348,15 +353,15 @@
 </div>
 <dialog id="wallet-dialog" aria-labelledby="wallet-title">
   <h2 id="wallet-title">Wallet.</h2>
-  <p id="wallet-mode">Ethereum mainnet. You confirm each transaction in your wallet.</p>
+  <p id="wallet-mode">Ethereum mainnet</p>
   <div id="wallet-options">
-    <button id="metamask">Connect MetaMask</button>
+    <button id="metamask" class="primary">Connect MetaMask</button>
     <button id="safe" hidden>Connect Safe</button>
   </div>
   <div id="pairing" hidden>
     <button id="copy-code" class="primary">Copy pairing code</button>
-    <p>Open <a href="https://app.safe.global/" target="_blank" rel="noopener noreferrer">Safe in your browser ↗</a>, select WalletConnect and paste the code. Confirm the connection to this DAO.</p>
-    <p>Keep this tab open while we check your Safe.</p>
+    <p>Open <a href="https://app.safe.global/" target="_blank" rel="noopener noreferrer">Safe ↗</a>, select WalletConnect and paste the code. Confirm the connection to this DAO.</p>
+    <p>Keep this tab open.</p>
   </div>
   <div id="wallet-info" hidden>
     <p id="account"></p>
@@ -371,32 +376,34 @@
 <dialog id="tx-dialog" aria-labelledby="tx-title">
   <p class="network">Ethereum mainnet</p>
   <h2 id="tx-title" tabindex="-1" autofocus></h2>
-  <div id="tx-description"></div>
-  <dl>
-    <dt>From</dt><dd id="tx-from"></dd>
-    <dt id="tx-target-label">Contract</dt><dd id="tx-to"></dd>
-  </dl>
-  <details id="tx-details">
-    <summary>Call details</summary>
-    <code id="tx-data"></code>
-  </details>
-  <p id="tx-notice"></p>
+  <div id="tx-review">
+    <div id="tx-description"></div>
+    <dl id="tx-route">
+      <dt>Wallet</dt><dd id="tx-sender"></dd>
+      <dt>Contract</dt><dd id="tx-destination"></dd>
+    </dl>
+    <p id="tx-notice"></p>
+    <details id="tx-details">
+      <summary>Details</summary>
+      <dl>
+        <dt>Wallet</dt><dd id="tx-from"></dd>
+        <dt>Contract</dt><dd id="tx-to"></dd>
+        <dt id="tx-spender-label" hidden>Spender</dt><dd id="tx-spender" hidden></dd>
+      </dl>
+      <code id="tx-data" tabindex="0"></code>
+    </details>
+  </div>
   <p id="tx-status" role="status"></p>
   <p id="tx-hash"></p>
   <div id="tx-resolution" hidden>
     <label><input type="checkbox" id="tx-checked"><span id="tx-acknowledgement"></span></label>
-    <button id="tx-refresh" disabled>Clear local reminder and refresh</button>
+    <button id="tx-refresh" disabled>Clear reminder and refresh</button>
   </div>
   <div class="review-controls">
     <button id="tx-close">Back</button>
     <button id="tx-recheck" hidden>Check again</button>
-    <button id="tx-dismiss" hidden>Clear result</button>
     <button id="tx-submit" class="primary"></button>
   </div>
-  <details id="tx-others" hidden>
-    <summary>Other requests in this tab</summary>
-    <div id="tx-list"></div>
-  </details>
 </dialog>
 <script type="module" src="app/participate.mjs"></script>
 </body>

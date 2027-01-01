@@ -1,6 +1,33 @@
 import { connectedWallet, requestWallet } from './wallet.mjs';
 import { maintenanceTransaction, preflight, transaction, transactionResult, validHash } from './mainnet.mjs';
 import { isAppLocation, safeAvailable } from './site.mjs';
+import { governor, vault, delegatee, treasury, launch } from '../lib/deployment.mjs';
+import { distributor, governor as legacy } from '../lib/legacy.mjs';
+import { multicall } from '../lib/multicall.mjs';
+
+const names = new Map([
+  [vault, 'Community vault'], [treasury, 'Treasury'], [governor, 'DAO governor'],
+  [legacy, 'Legacy governor'], [delegatee, 'Legacy delegatee'], [distributor, 'dCULT staking pool'],
+  [launch[0], 'Pool A'], [launch[1], 'Pool B'], [multicall, 'Multicall3'],
+  ['0xf0f9D895aCa5c8678f706FB8216fa22957685A13', 'CULT']
+]);
+
+const short = address => address.slice(0, 6) + '…' + address.slice(-4);
+// Only abbreviate verified, known destinations. New modules stay fully visible.
+const destination = address => names.has(address) ? names.get(address) + ' · ' + short(address) : address;
+
+function writeText(node, text) {
+  node.replaceChildren();
+  const parts = (text ?? '').split(/(\(?0x[0-9a-f]{4}…[0-9a-f]{4}\)?)/i);
+  for (const [index, piece] of parts.entries()) {
+    if (index % 2) {
+      const id = document.createElement('span');
+      id.className = 'identifier';
+      id.textContent = piece;
+      node.append(id);
+    } else node.append(piece);
+  }
+}
 
 const el = id => document.getElementById('tx-' + id);
 const dialog = el('dialog'), submit = el('submit'), close = el('close');
@@ -40,7 +67,7 @@ function updateActivity() {
   const items = activity.filter(currentAccount);
   const first = items[0];
   el('activity').hidden = !first;
-  const text = first ? summary(first) + (items.length > 1 ? '  +' + (items.length - 1) : '') : '';
+  const text = first ? summary(first) : '';
   if (el('summary').textContent !== text) el('summary').textContent = text;
   el('open').classList.toggle('problem', !!first?.problem);
   el('open').classList.toggle('included', first?.phase === 'Included');
@@ -49,14 +76,22 @@ function updateActivity() {
   if (url) link.href = url;
   else link.removeAttribute('href');
 
-  const others = view?.sent ? items.filter(item => item !== view) : [];
+  el('dismiss').hidden = !first?.done;
+  const others = items.slice(1);
   el('others').hidden = !others.length;
+  el('others').querySelector('summary').textContent = '+' + others.length;
+  if (!others.length) el('others').open = false;
   const list = el('list');
   if (list.children.length !== others.length) list.replaceChildren();
   others.forEach((item, i) => {
     const button = list.children[i] ?? document.createElement('button');
     button.textContent = summary(item);
-    button.onclick = () => { if (currentAccount(item)) show(item); };
+    button.onclick = () => {
+      if (!currentAccount(item) || dialog.open) return;
+      activity.splice(activity.indexOf(item), 1);
+      activity.unshift(item);
+      show(item);
+    };
     if (!button.parentNode) list.append(button);
   });
 }
@@ -72,6 +107,9 @@ function canResolve(item) {
 }
 
 function renderStatus(item) {
+  dialog.classList.toggle('completed', !!item.done);
+  el('review').hidden = !!item.done;
+  el('route').hidden = !item.tx || !!item.sent;
   const status = el('status');
   if (status.textContent !== item.text) status.textContent = item.text;
   status.classList.toggle('problem', !!item.problem);
@@ -86,20 +124,26 @@ function renderStatus(item) {
       link.textContent = 'View on Etherscan ↗';
       hash.replaceChildren(link);
     }
-  } else hash.textContent = item.hash ?? '';
-  el('notice').hidden = !!item.hash || item.done || item.phase === 'Unknown';
+  } else hash.replaceChildren();
+  el('details').querySelector('summary').textContent =
+    item.wallet.name === 'Safe' && item.hash ? 'Details & Safe reference' : 'Details';
+  el('notice').hidden = !item.ready;
   close.textContent = item.sent ? 'Close' : 'Back';
+  close.classList.toggle('primary', !!item.done);
   submit.hidden = submit.disabled = !item.ready;
   el('recheck').hidden = !canCheck(item);
   el('recheck').disabled = !!item.checking;
   el('recheck').textContent = item.checking ? 'Checking…' : 'Check again';
-  el('dismiss').hidden = !item.done;
   el('resolution').hidden = !canResolve(item);
   el('acknowledgement').textContent = item.wallet.name === 'Safe'
     ? 'I checked Safe. This request has executed or been cancelled.'
     : 'I checked MetaMask. This request is no longer pending.';
   el('checked').checked = false;
   el('refresh').disabled = true;
+  if (item.done && dialog.open) {
+    dialog.scrollTop = 0;
+    if (document.activeElement !== close) close.focus({ preventScroll: true });
+  }
 }
 
 function status(item, text, problem = false) {
@@ -111,24 +155,38 @@ function status(item, text, problem = false) {
 
 function show(item) {
   view = item;
-  el('title').textContent = item.title;
+  writeText(el('title'), item.title);
   const copy = el('description');
   copy.replaceChildren();
+  const line = (text, name) => {
+    const p = document.createElement('p');
+    writeText(p, text);
+    if (name) p.className = name;
+    copy.append(p);
+  };
   if (Array.isArray(item.description)) {
-    item.description.forEach(({title, text}, i) => {
+    item.description.forEach(({title, text, warning}, i) => {
       const heading = document.createElement('h3');
       heading.textContent = (i + 1) + '. ' + title;
-      const detail = document.createElement('p');
-      detail.textContent = text;
-      copy.append(heading, detail);
+      copy.append(heading);
+      line(text);
+      if (warning) line(warning, 'note');
+      if (item.targets) line(item.targets[i], 'target');
     });
-  } else copy.textContent = item.description;
+  } else {
+    line(item.description);
+    if (item.warning) line(item.warning, 'note');
+  }
   el('from').textContent = item.tx?.from ?? item.wallet.address;
   el('to').textContent = item.tx?.to ?? '';
-  el('target-label').textContent = item.multiple ? 'Contract · Multicall3' : 'Contract';
+  writeText(el('sender'), item.wallet.name + ' · ' + short(el('from').textContent));
+  writeText(el('destination'), destination(el('to').textContent));
+  el('spender-label').hidden = el('spender').hidden = !item.approval;
+  el('spender').textContent = item.approval ? distributor : '';
   el('details').open = el('others').open = false;
   el('data').textContent = item.data ?? '';
   el('notice').textContent = item.notice ?? '';
+  el('notice').classList.toggle('note', !!item.risk);
   submit.textContent = 'Continue in ' + item.wallet.name;
   renderStatus(item);
   updateActivity();
@@ -162,11 +220,15 @@ function release(item) {
 function forget(item) {
   const index = activity.indexOf(item);
   if (index >= 0) activity.splice(index, 1);
-  dialog.close();
+  if (dialog.open) dialog.close();
   updateActivity();
+  (el('activity').hidden ? document.getElementById('wallet') : el('open')).focus({ preventScroll: true });
 }
 
-el('dismiss').onclick = () => { if (view?.done) forget(view); };
+el('dismiss').onclick = () => {
+  const item = activity.find(currentAccount);
+  if (item?.done && !dialog.open) forget(item);
+};
 
 // A manually cleared reminder is never proof of execution.
 el('checked').onchange = () => { el('refresh').disabled = !el('checked').checked; };
@@ -207,7 +269,7 @@ async function checkReceipt(item) {
       catch { status(item, message + ' Refresh to check the updated state.'); }
     }
   } else if (result?.outcome === 'reverted') {
-    finish(item, 'Failed', 'The transaction reverted on Ethereum. Gas was spent. Check the current state before trying again.', true);
+    finish(item, 'Failed', 'Transaction reverted. Gas was spent.', true);
   } else if (++item.checks >= pollLimit) {
     item.phase = 'Unknown';
     status(item, 'Inclusion is still unknown. Check MetaMask or look for the receipt again.', true);
@@ -222,27 +284,31 @@ el('recheck').onclick = () => {
   if (view && dialog.open && currentAccount(view)) void checkReceipt(view);
 };
 
-export function reviewTransaction({ wallet, title, description, to, data, maintenance, recheck, onConfirmed }) {
+export function reviewTransaction({ wallet, title, description, warning, reviewDetails, to, data, maintenance, recheck, onConfirmed }) {
   if (document.getElementById('participation').hidden || dialog.open || !wallet || wallet !== connectedWallet()) return;
   const item = { wallet, recheck, onConfirmed };
-  Object.assign(item, { title, description, text: '', checks: 0 });
+  Object.assign(item, { title, description, warning, text: '', checks: 0 });
   try {
     if (!allowed(wallet) || !title || !description || typeof recheck !== 'function') throw new Error();
     const { tx, method, calls = [tx], priced } = maintenance
       ? maintenanceTransaction(wallet, maintenance) : transaction(wallet, to, data);
     const safe = wallet.name === 'Safe';
+    item.approval = method === 'approve';
     item.notice = safe
-      ? 'Check the Safe queue first. Other signatures and execution may still be needed. Network fees apply at execution.'
-      : 'This is a real transaction. Check the details and gas fee in MetaMask.';
+      ? 'Check the Safe queue first. Execution may need more signatures and gas.'
+      : 'Check the gas fee in MetaMask.';
     item.multiple = calls.length > 1;
     if (item.multiple) {
       if (!Array.isArray(description) || description.length !== calls.length) throw new Error('Incomplete review');
-      item.description = description.map(({ title, text }) => ({ title, text }));
+      item.description = description.map(({ title, text, warning }) => ({ title, text, warning }));
+      item.targets = calls.map(call => destination(call.to));
+      item.risk = true;
       item.notice = 'If any call reverts, all changes roll back. Gas can still be spent.' +
         (safe ? ' Check the Safe queue. More signatures may be needed.' : '');
     }
     if (priced || method === 'openAutomatic' || method === 'executeNext') {
-      item.notice += ' This price check is time-sensitive. A delay may cause the transaction to fail.';
+      item.risk = true;
+      item.notice += ' A price change or delay may cause this transaction to fail.';
     }
     item.tx = tx;
     item.data = method + ' · 0 ETH\n' + tx.data;
@@ -250,6 +316,7 @@ export function reviewTransaction({ wallet, title, description, to, data, mainte
       const parts = calls.map((call, i) => (i + 1) + '. ' + call.to + '\n' + call.data);
       item.data = parts.join('\n\n') + '\n\n' + item.data;
     }
+    if (reviewDetails) item.data = reviewDetails + '\n\n' + item.data;
     for (const entry of maintenance ?? []) {
       for (const action of entry.actions ?? []) {
         item.data += '\n\nProposal #' + entry.id + '\n' +
@@ -295,12 +362,12 @@ submit.onclick = async event => {
     });
     if (!item.sent || !validHash(hash)) throw new Error('Unknown wallet response');
     item.hash = hash;
+    item.data += '\n\n' + (wallet.name === 'Safe' ? 'Safe reference' : 'Transaction hash') + '\n' + hash;
+    if (view === item) el('data').textContent = item.data;
     if (wallet.name === 'Safe') {
       item.phase = 'Check Safe';
-      status(item, 'Safe returned a reference. Check the queue for signatures and execution. Ethereum inclusion is unconfirmed.');
+      status(item, 'Check the Safe queue for signatures and execution. No Ethereum receipt yet.');
     } else {
-      item.data += '\n\nTransaction hash\n' + hash;
-      if (view === item) el('data').textContent = item.data;
       item.phase = 'Submitted';
       status(item, 'Submitted. Waiting for inclusion on Ethereum…');
       void checkReceipt(item);

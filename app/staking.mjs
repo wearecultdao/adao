@@ -14,7 +14,14 @@ const error = el('holder-error');
 const run = el('holder-run');
 const review = el('holder-apply');
 const options = [...form.querySelectorAll('[data-choice]')];
-const cult = raw => formatCult(raw) + '\u00a0CULT';
+function quantity(raw, symbol) {
+  const value = formatCult(raw);
+  // A full-precision amount may span the entire line on a narrow phone.
+  return value + (value.length > 18 ? ' ' : '\u00a0') + symbol;
+}
+const cult = raw => quantity(raw, 'CULT');
+const dcult = raw => quantity(raw, 'dCULT');
+const pool = 'dCULT staking pool (' + distributor.slice(0, 6) + '…' + distributor.slice(-4) + ')';
 const messages = {
   balance: 'Your wallet balance changed. Check the amount.',
   stake: 'Your available stake changed. Check the amount.',
@@ -23,61 +30,52 @@ const messages = {
   reverted: 'The staking contract rejected this call.'
 };
 
-function present(result, address) {
-  const { action, amount, approval, rewards, after, block } = result;
+function present({ action, amount, approval, rewards, before, after, next }) {
   const effects = el('holder-effects');
   effects.replaceChildren();
-  function line(prefix, value, suffix = '.') {
+  if (approval) {
     const p = document.createElement('p');
-    const strong = document.createElement('strong');
-    strong.textContent = value;
-    p.append(prefix, strong, suffix);
+    p.textContent = next.step === 'reset'
+      ? 'Clear the pool’s ' + cult(before.allowance) + ' approval, approve ' + cult(amount) + ', then stake. Confirm each step separately.'
+      : 'Approve ' + cult(approval) + ' for the staking pool, then confirm the stake separately.';
     effects.append(p);
   }
-  const details = ['Ethereum · Block ' + block.toLocaleString('en-US') + '\n' + address];
-  if (result.next.step === 'reset') {
-    line('First, clear the existing approval of ', cult(result.before.allowance));
-    details.push('CULT · approve(' + distributor + ', 0)');
+  const totals = document.createElement('dl');
+  function row(label, value) {
+    const pair = document.createElement('div');
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    detail.classList.toggle('precise', value.length > 24);
+    pair.append(term, detail);
+    totals.append(pair);
   }
-  if (approval) {
-    line('Approval for ', cult(approval), ' and staking require separate confirmations.');
-    details.push('CULT · approve(' + distributor + ', ' + approval + ')');
-  }
-  if (action === 'stake') {
-    line('Your wallet would stake ', cult(amount), ' and receive the same amount in dCULT.');
-  } else if (action === 'unstake') {
-    line('Your wallet would receive ', cult(amount), ' back from the pool.');
-  }
-  if (rewards) {
-    line(action === 'claim' ? 'Your wallet would receive ' : 'The same call would also claim ', cult(rewards), ' in rewards.');
-  }
-  if (action === 'claim') {
-    line('Your stake would stay at ', cult(after.staked));
-  } else {
-    line('You would have ', cult(after.staked), ' staked.');
-  }
-  const method = action === 'claim' ? 'claimCULT(0)' : (action === 'stake' ? 'deposit' : 'withdraw') + '(0, ' + amount + ')';
-  details.push('dCULT · ' + method + '\n' + distributor, 'Wallet after all steps · ' + cult(after.balance));
-  el('holder-calls').textContent = details.join('\n\n');
-  el('holder-technical').open = false;
+  if (action === 'stake') row('You receive', dcult(amount));
+  if (action === 'unstake') row('You return', dcult(amount));
+  if (rewards) row('Estimated rewards', cult(rewards));
+  row(action === 'claim' ? 'Stake unchanged' : 'Staked after', cult(after.staked));
+  row(approval ? 'Wallet after staking' : 'Wallet after', cult(after.balance));
+  effects.append(totals);
+  el('holder-balance').hidden = action === 'claim';
   el('holder-result').hidden = false;
 }
 
 function transactionCopy({ next, before, amount, rewards }) {
-  const reward = rewards ? ' Estimated rewards of ' + cult(rewards) + ' would also go to your wallet.' : '';
+  const reward = rewards ? ' Your wallet also receives an estimated ' + cult(rewards) + ' in rewards.' : '';
   switch (next.step) {
     case 'reset':
-      return { title: 'Clear approval', description: 'Clear the ' + cult(before.allowance) +
-        ' allowance for the staking pool at ' + distributor + '. Approve ' + cult(amount) + ' separately.' };
+      return { title: 'Clear approval', description: 'Lower the spending limit for the ' + pool + ' from ' +
+        cult(before.allowance) + ' to ' + cult(0n) + '. Approve ' + cult(amount) + ' and stake in separate steps.' };
     case 'approve':
-      return { title: 'Approve CULT', description: 'Allow the staking pool at ' + distributor + ' to spend exactly ' +
-        cult(amount) + ' from your wallet. Staking requires a separate confirmation.' };
+      return { title: 'Approve CULT', description: 'Allow the ' + pool + ' to spend exactly ' +
+        cult(amount) + ' from your wallet. Confirm staking separately.' };
     case 'stake':
-      return { title: 'Stake CULT', description: 'Stake ' + cult(amount) + ' from your wallet and receive the same amount in dCULT.' + reward };
+      return { title: 'Stake CULT', description: 'Stake ' + cult(amount) + ' from your wallet and receive ' + dcult(amount) + '.' + reward };
     case 'unstake':
-      return { title: 'Unstake CULT', description: 'Receive ' + cult(amount) + ' in your wallet in exchange for the same amount in dCULT.' + reward };
+      return { title: 'Unstake CULT', description: 'Return ' + dcult(amount) + ' to the pool and receive ' + cult(amount) + ' in your wallet.' + reward };
     case 'claim':
-      return { title: 'Claim rewards', description: 'Claim an estimated ' + cult(rewards) + ' for your wallet. Your stake stays at ' + cult(before.staked) + '.' };
+      return { title: 'Claim rewards', description: 'Receive an estimated ' + cult(rewards) + ' in your wallet. Your stake stays at ' + cult(before.staked) + '.' };
   }
 }
 
@@ -125,15 +123,12 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
   }
   retry.onclick = discover;
   let revision = 0, action, state, result;
-  function fitAmount() {
-    input.classList.toggle('long-amount', input.value.length > 16);
-  }
   function invalidate() {
     ++revision;
     result = undefined;
     el('holder-result').hidden = review.hidden = true;
     el('holder-effects').replaceChildren();
-    el('holder-calls').textContent = '';
+    el('holder-balance').hidden = false;
     error.textContent = '';
     input.removeAttribute('aria-invalid');
     run.classList.add('primary');
@@ -146,7 +141,6 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     action = next;
     invalidate();
     input.value = '';
-    fitAmount();
     for (const option of options) {
       option.hidden = !choices.includes(option.dataset.choice);
       option.setAttribute('aria-pressed', String(option.dataset.choice === action));
@@ -163,7 +157,6 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     const token = revision;
     const wallet = connectedWallet();
     form.hidden = el('holder-retry').hidden = true;
-    el('holder-mode').textContent = 'Your wallet · Ethereum mainnet';
     if (!wallet?.mainnet) return;
     status.textContent = 'Checking your stake…';
     try {
@@ -181,11 +174,10 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
       select(choices.includes(action) ? action : choices[0]);
       if (confirmed?.approval && action === 'stake') {
         input.value = formatCult(confirmed.amount).replaceAll(',', '');
-        fitAmount();
         if (holder.allowance >= confirmed.amount) {
-          status.textContent = 'Approval confirmed. Review the stake next.';
+          status.textContent = 'Approval confirmed.';
         } else if (holder.allowance === 0n && confirmed.next.step === 'reset') {
-          status.textContent = 'Approval cleared. Review the new allowance next.';
+          status.textContent = 'Approval cleared.';
         } else {
           status.textContent = 'The pool allowance is still too low. Check your wallet before continuing.';
           return;
@@ -236,7 +228,7 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     status.textContent = '';
     select(option.dataset.choice);
   };
-  input.oninput = () => { status.textContent = ''; fitAmount(); invalidate(); };
+  input.oninput = () => { status.textContent = ''; invalidate(); };
   el('max').onclick = () => {
     input.value = formatCult(action === 'stake' ? state.balance : state.available).replaceAll(',', '');
     input.oninput();
@@ -305,7 +297,7 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
       if (revision !== token || wallet !== connectedWallet()) return;
       if (simulation.state === 'available') {
         result = { wallet, simulation, input: entered };
-        present(simulation, wallet.address);
+        present(simulation);
         run.classList.remove('primary');
         run.textContent = 'Refresh';
         review.hidden = false;
@@ -317,13 +309,11 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
         await load();
       } else {
         error.textContent = simulation.state === 'empty' ? 'There are no rewards to claim right now.' : messages[simulation.reason];
-        el('holder-retry').hidden = false;
         run.textContent = 'Try again';
       }
     } catch {
       if (revision !== token) return;
       error.textContent = 'We couldn’t verify the result on Ethereum. Nothing was sent.';
-      el('holder-retry').hidden = false;
       run.textContent = 'Try again';
     } finally {
       if (revision === token) {
@@ -357,7 +347,6 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     await load(data);
     if (!view.hidden && !form.hidden && previous === action && action !== 'claim') {
       input.value = entered;
-      fitAmount();
     }
   }
   return {

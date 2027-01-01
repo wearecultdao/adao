@@ -58,7 +58,7 @@ export function describeAction(request, s, info) {
       'At the current price this width would span ' + widthLabel(a,true,info,true) + '. The range moves with the market.' :
       'Set the centered range width to ' + a + ' ticks.';
     case 'setRebalanceHysteresisTicks': return 'Set the required distance past the boundary to ' + widthLabel(a,false,info) + '.';
-    case 'setManualRange': return 'Save ' + range(a,b) + (s.manualRangeEnabled ? ' for the next manual range.' : '. Enable the range separately.');
+    case 'setManualRange': return 'Save the manual range at ' + range(a,b) + (s.manualRangeEnabled ? ' for one use.' : '. Enable it separately.');
     case 'setManualRangeEnabled': return (a ? 'Enable' : 'Disable') + ' the manual range at ' +
       range(s.manualLowerTick, s.manualUpperTick) + (a ? ' for one use.' : '.');
     case 'setAutoCenterEnabled': return (a ? 'Enable' : 'Disable') + ' automatic centering for rule-based rebalancing.';
@@ -71,9 +71,9 @@ export function describeAction(request, s, info) {
       ' when the in-range tick is ' + direction(up) + ' ' + a) + '. Every rebalance clears the trigger.';
     case 'setOutOfRangeWait': return (a ? 'Wait ' + duration(a) + ' after leaving the range.' : 'Remove the out-of-range wait.') +
       (s.outOfRangeSince ? ' This clears the current observation.' : '');
-    case 'setCompoundInterval':
-    case 'setTwapWindow':
-    case 'setAutomationRebalanceCooldown': return methodLabel(method, s) + ' · ' + duration(a);
+    case 'setAutomationRebalanceCooldown': return 'Set the rule cooldown to ' + duration(a) + '. Both trustees must still wait 24 hours after opening or rebalancing.';
+    case 'setCompoundInterval': return 'Set the fee collection interval to ' + duration(a) + '.';
+    case 'setTwapWindow': return 'Set the TWAP window to ' + duration(a) + '.';
     default: return methodLabel(method, s) + '.';
   }
 }
@@ -120,11 +120,11 @@ function timeControl(parent, field, value) {
   return () => amount.valueAsNumber * Number(unit.value);
 }
 
-function exactFields(parent, id, open = false) {
+function exactFields(parent, id, open = false, conversions = false) {
   const box = element('details', null, 'pool-exact');
   box.id = 'pool-exact-' + id;
   box.open = open;
-  box.append(element('summary','Exact ticks'));
+  box.append(element('summary',conversions ? 'Prices & ticks' : 'Exact ticks'));
   parent.append(box);
   return box;
 }
@@ -140,7 +140,7 @@ function makeSlider(key, title, step) {
 
 // Keep a single integer value behind each handle. Prices snap on blur, while
 // the preview, USD equivalent and calldata always use the same valid level.
-function priceInput(parent, raw, text, levels) {
+function priceInput(parent, raw, text, levels, equivalent) {
   const label = element('label',text);
   // Match the overview at rest. Keep native decimal editing on focus so
   // the browser handles the local keyboard and decimal separator.
@@ -153,16 +153,17 @@ function priceInput(parent, raw, text, levels) {
   price.setAttribute('aria-label', text + ' in ' + levels.unit);
   const display = element('span');
   display.setAttribute('aria-hidden','true');
-  const usd = element('small');
   field.append(price,display);
-  label.append(field,usd);
+  label.append(field);
   parent.append(label);
   const render = () => {
     const level = raw.validity.valid ? levels.at(raw.valueAsNumber) : NaN;
     if (document.activeElement !== price) price.value = editableLevel(level);
     display.textContent = Number.isFinite(level) ? formatLevel(level) : '';
-    const value = levels.dollars(level);
-    usd.textContent = value ? '≈ ' + value + ' per ' + levels.base : '';
+    if (equivalent) {
+      const value = levels.dollars(level);
+      equivalent.textContent = value ? 'Trigger · ≈ ' + value + ' per ' + levels.base : '';
+    }
   };
   price.oninput = () => {
     const tick = levels.toTick(price.valueAsNumber, +raw.step);
@@ -175,7 +176,14 @@ function priceInput(parent, raw, text, levels) {
   return render;
 }
 
-function rangeReadout(parent, field, levels) {
+function rangeReadout(parent, exact, field, levels, centered = false) {
+  // One compact readout stays with the slider. Conversions and exact
+  // values remain synchronized in the same disclosure as the tick inputs.
+  const title = element('span',levels.unit);
+  const width = element('span');
+  const line = element('div',null,'pool-range-line');
+  line.append(title,width);
+  parent.append(line);
   const list = element('dl',null,'pool-range-summary');
   list.dataset.range = field;
   const rows = {};
@@ -189,9 +197,11 @@ function rangeReadout(parent, field, levels) {
     rows[key] = value;
     list.append(name,value);
   }
-  parent.append(list);
+  exact.querySelector('summary').after(list);
   return (lo,hi) => {
     const span = levels.span(lo,hi);
+    width.textContent = 'Width ' + (span?.width.split(' · ')[0] ?? '—');
+    if (centered) title.textContent = (span?.pair ?? '—') + ' ' + levels.unit;
     for (const [key,row] of Object.entries(rows)) {
       row.textContent = span?.[key] || (span && key === 'usd' ? 'Unavailable' : '—');
     }
@@ -250,6 +260,12 @@ function enableRail(rail, low, high, extend, expand) {
   };
   rail.onpointermove = move;
   rail.onpointerup = move;
+  // A touch can reveal the draft bar and move the page under the finger.
+  // The rail already handles pointerup. Suppress the follow-up click so it
+  // cannot open a disclosure or activate the action now under that point.
+  rail.addEventListener('touchend', event => {
+    if (event.cancelable) event.preventDefault();
+  }, { passive:false });
   rail.onlostpointercapture = () => {
     clearTimeout(timer);
     timer = undefined;
@@ -267,7 +283,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
   const entry = element('div', null, 'pool-range-entry');
   parent.className = 'pool-range-controls';
   parent.append(entry);
-  const exact = exactFields(parent, fields[0], !levels);
+  const exact = exactFields(parent, fields[0], !levels, !!levels);
   const row = () => {
     const line = element('div', null, 'pool-field-pair');
     entry.append(line);
@@ -281,7 +297,11 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
     at = control(exact, 'Trigger tick', fields[0], s.rebalanceTriggerEnabled ? s[fields[0]] : s.currentTick);
     at.min = '-887272';
     at.max = '887272';
-    if (levels) priceInput(controls, at, 'Trigger price', levels);
+    if (levels) {
+      const equivalent = element('p',null,'pool-note');
+      exact.append(equivalent);
+      priceInput(controls, at, 'Trigger price', levels, equivalent);
+    }
   }
   const [left,right] = fields.slice(trigger ? 1 : 0);
   const saved = s[left] < s[right];
@@ -304,8 +324,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
     const renderMax = priceInput(bounds, lo, 'Max price', levels);
     const low = makeSlider(hi.name, 'Minimum price in ' + levels.unit, step);
     const high = makeSlider(lo.name, 'Maximum price in ' + levels.unit, step);
-    const report = rangeReadout(parent,left,levels);
-    parent.append(exact);
+    const report = rangeReadout(entry,exact,left,levels);
     function show() {
       renderMin();
       renderMax();
@@ -347,7 +366,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
       if ((+low.value - +low.min <= step && +low.min > -limit) ||
           (+high.max - +high.value <= step && +high.max < limit)) rescale();
     });
-    entry.append(rail);
+    bounds.after(rail);
     scale.push({lo,hi,low,high,show});
     rescale();
   } else {
@@ -381,8 +400,10 @@ function adjustable(parent, field, info) {
   const levels = centered && priceLevels(info);
   if (!bps) row.append(element('span',title));
   if (!bps && !levels) row.append(label);
-  const report = levels && rangeReadout(parent,field,levels);
-  const input = control(bps ? row : exactFields(parent,field),bps ? title : title + ' in ticks',field,s[field]/(bps ? 100 : 1));
+  const exact = !bps && exactFields(parent,field,false,!!levels);
+  const report = levels && rangeReadout(parent,exact,field,levels,true);
+  if (levels) parent.append(exact);
+  const input = control(bps ? row : exact,bps ? title : title + ' in ticks',field,s[field]/(bps ? 100 : 1));
   if (bps) input.parentElement.append('%');
   input.min = String(min / (bps ? 100 : 1));
   input.max = String(max / (bps ? 100 : 1));

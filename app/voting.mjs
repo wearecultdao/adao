@@ -3,7 +3,8 @@ import { reviewTransaction } from './transaction.mjs';
 import { governor } from '../lib/treasury.mjs';
 import { missingProof } from '../lib/rpc.mjs';
 import { communityBallots, simulateCommunityVote, rule } from '../lib/community.mjs';
-import { votingPower, wording, ruleCopy, reviewText, short, tallyLines, time, categoryName, fundingSplit, moduleWarning } from '../lib/ballots.mjs';
+import { votingPower, wording, ruleCopy, time, categoryName, fundingSplit, moduleWarning } from '../lib/ballots.mjs';
+import { decisionReview } from './governance-review.mjs';
 
 const el = id => document.getElementById(id);
 const view = el('voting');
@@ -20,30 +21,42 @@ function node(tag, text, className) {
   return n;
 }
 
-function detailsFor(b, wallet) {
+function timing(b) {
+  if (!b.anchored && b.action === 2) return 'The first vote opens a seven-day ballot. Verify the snapshot by ' + time(b.closesAt) + '.';
+  return 'Voting ends ' + time(b.closesAt) + '.';
+}
+
+function detailsFor(b, sharedWeight) {
   const details = node('details');
   const line = text => details.append(node('p', text));
   const address = (label, value) => {
-    const row = node('p', label + ' · ');
+    const row = node('p', label);
     row.append(node('code', value));
     details.append(row);
   };
   details.append(node('summary', 'Proposal #' + b.id + ' · Details'));
-  const opening = !b.anchored && b.action === 2;
-  line((opening ? 'Verify by ' : 'Closes ') + time(b.closesAt));
+  line(timing(b));
   line(wording(b).detail);
-  if (!b.anchored) line(opening ? 'The first vote would verify the snapshot and start seven days of voting.'
-    : 'The first vote would also verify the snapshot.');
-  details.append(node('p', 'Your vote · ' + votingPower(b.weight), 'weight'));
-  line('Yes · ' + votingPower(b.yes));
-  line('No · ' + votingPower(b.no));
+  if (b.description) {
+    line('Proposer’s reason');
+    details.append(node('blockquote', b.description));
+  }
+  if (!b.anchored) line('The first vote verifies the snapshot.');
+  const counts = node('dl');
+  function count(label, amount) {
+    const row = node('div');
+    row.append(node('dt', label), node('dd', votingPower(amount)));
+    counts.append(row);
+  }
+  count('Yes', b.yes);
+  count('No', b.no);
+  count(rule(b).affirmative ? 'Minimum Yes' : 'Minimum turnout', b.quorum);
+  details.append(counts);
   line(ruleCopy(b));
-  line((rule(b).affirmative ? 'Minimum Yes · ' : 'Minimum turnout · ') + votingPower(b.quorum));
-  line('The vault can account for up to 20% of the voting basis. It cannot vote.');
-  line('One vote per wallet. The smaller of these two balances counts.');
-  line('At block ' + b.snapshotBlock.toLocaleString('en-US') + ' · ' + votingPower(b.historical));
-  line('Now · ' + votingPower(b.current));
-  if (wallet) address('Wallet', wallet.address);
+  line('The vault cannot vote. It counts for up to 20% of the voting basis.');
+  if (!sharedWeight) line('Your vote · ' + votingPower(b.weight));
+  line('Your lower balance counts. At block ' + b.snapshotBlock.toLocaleString('en-US') +
+    ' you held ' + votingPower(b.historical) + '. You now hold ' + votingPower(b.current) + '.');
   if (BigInt(b.recipient)) address('Module', b.recipient);
   if (b.category) line('Funding category · ' + categoryName(b.category));
   if (b.moduleCode) address('Proposed code hash', b.moduleCode);
@@ -67,17 +80,12 @@ function detailsFor(b, wallet) {
     line('Wait after settlement · ' + b.interval / 86400 + ' days');
   }
   if (b.proposer) address('Proposed by', b.proposer);
-  if (b.description) {
-    line('Proposer’s description');
-    details.append(node('blockquote', b.description));
-  }
-  address('Governor', governor);
-  line(b.method + '(' + b.id + ', choice, snapshot, balance proof)');
   return details;
 }
 
-function status(message = '') {
+function status(message = '', warning = false) {
   el('vote-status').textContent = message;
+  el('vote-status').classList.toggle('caution', warning);
   el('vote-status').hidden = !message;
 }
 
@@ -103,6 +111,7 @@ export function setupVoting({ focusOn, onExit }) {
     if (!background) retry.hidden = reload.hidden = true;
     if (!view.hidden && !background) {
       status('Checking voting power…');
+      el('vote-mode').textContent = '';
       list.replaceChildren();
       reviewed.replaceChildren();
     }
@@ -141,7 +150,7 @@ export function setupVoting({ focusOn, onExit }) {
     el('actions').hidden = true;
     view.hidden = false;
     done.clear();
-    el('vote-mode').textContent = short(owner.address) + ' · Ethereum mainnet';
+    el('vote-mode').textContent = '';
     if (Date.now() - checked >= 30000) discover();
     else {
       ++revision;
@@ -155,13 +164,16 @@ export function setupVoting({ focusOn, onExit }) {
     reviewed.replaceChildren();
     const ballots = report?.ballots ?? [];
     const missing = !report || report.missing.length > 0;
+    const openBallots = ballots.filter(b => !done.has(b.id));
+    const sharedWeight = openBallots.length > 0 && openBallots.every(b => b.weight === openBallots[0].weight);
+    el('vote-mode').textContent = sharedWeight ? 'Voting power · ' + votingPower(openBallots[0].weight) : '';
     for (const b of ballots) {
       if (done.has(b.id)) reviewed.append(receipt(b));
-      else list.append(article(b));
+      else list.append(article(b, sharedWeight));
     }
     reload.hidden = !missing && !!ballots.length;
     status(proofUnavailable ? proofMessage : missing ? 'We couldn’t verify every ballot.' : !ballots.length
-      ? 'No open votes for this wallet.' : '');
+      ? 'No open votes for this wallet.' : '', missing);
     if (latest) {
       const active = (done.has(latest.id) ? reviewed : list).querySelector('[data-id="' + latest.id + '"]');
       const focus = active.querySelector(done.has(latest.id) ? 'summary' : 'h2');
@@ -175,14 +187,14 @@ export function setupVoting({ focusOn, onExit }) {
     item.dataset.id = b.id;
     item.append(node('summary', 'Proposal #' + b.id + ' · Set aside'), node('p', wording(b).question));
     item.append(node('p', 'You can still vote while the ballot is open.'));
-    if (b.anchored) item.append(node('p', tallyLines(b, { choice: null }).join('\n'), 'vote-tally'));
+    if (b.anchored) item.append(node('p', 'Yes · ' + votingPower(b.yes) + '\nNo · ' + votingPower(b.no), 'vote-tally'));
     const undo = node('button', 'Review again');
     undo.onclick = () => { done.delete(b.id); render(b); };
     item.append(undo);
     return item;
   }
 
-  function article(b) {
+  function article(b, sharedWeight) {
     const copy = wording(b);
     const art = node('article');
     art.dataset.id = b.id;
@@ -193,16 +205,22 @@ export function setupVoting({ focusOn, onExit }) {
     art.append(title);
     if (copy.summary) art.append(node('p', copy.summary));
     const warning = moduleWarning(b);
-    if (warning) art.append(node('p', warning));
+    if (warning) art.append(node('p', warning, 'caution'));
     const choices = node('div', null, 'vote-options');
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-labelledby', title.id);
-    for (const [label, choice] of [[copy.yes ?? 'Yes', true], [copy.no ?? 'No', false], ['Do nothing', null]]) {
+    for (const [label, choice] of [[copy.yes ?? 'Yes', true], [copy.no ?? 'No', false], ['Set aside for now', null]]) {
       const button = node('button', label);
+      if (choice !== null) {
+        button.className = 'primary';
+        button.setAttribute('aria-haspopup', 'dialog');
+      } else {
+        button.className = 'set-aside';
+      }
       button.onclick = () => choose(b, choice, choices);
       choices.append(button);
     }
-    art.append(choices, detailsFor(b, owner));
+    art.append(choices, detailsFor(b, sharedWeight));
     return art;
   }
 
@@ -225,7 +243,7 @@ export function setupVoting({ focusOn, onExit }) {
       if (result.state !== 'simulated') {
         choices.replaceChildren(node('p', result.state === 'changed'
           ? 'The ballot or your balance changed. Check again before voting.'
-          : 'This vote is no longer available.'));
+          : 'This vote is no longer available.', 'caution'));
         report = { ...report, missing: [...report.missing, b.id] };
         checked = 0;
         status();
@@ -235,10 +253,13 @@ export function setupVoting({ focusOn, onExit }) {
       status();
       const copy = wording(b);
       const label = choice ? copy.yes ?? 'Yes' : copy.no ?? 'No';
+      const { facts, warning, details } = decisionReview(b);
       reviewTransaction({
         wallet, to: governor, data: result.data,
         title: 'Proposal #' + b.id + ' · ' + label,
-        description: [reviewText(b), 'Your vote · ' + votingPower(result.weight), 'You can only vote once.'].join('\n'),
+        warning, reviewDetails: details,
+        description: [facts, timing(b),
+          'Your vote · ' + votingPower(result.weight) + '. You can only vote once.'].filter(Boolean).join('\n'),
         async recheck() {
           if (!current()) return false;
           // The proof path can grow with the block height. Revalidate the
@@ -253,7 +274,7 @@ export function setupVoting({ focusOn, onExit }) {
       });
     } catch (error) {
       if (!current()) return;
-      status((missingProof(error) ? proofMessage : 'We couldn’t verify this vote.') + ' Nothing was sent.');
+      status((missingProof(error) ? proofMessage : 'We couldn’t verify this vote.') + ' Nothing was sent.', true);
       reload.hidden = false;
     } finally {
       buttons.forEach(button => { button.disabled = false; });

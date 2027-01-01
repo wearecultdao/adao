@@ -6,6 +6,7 @@ import { poolSettings, simulatePool } from '../lib/trustee.mjs';
 import { reviewTransaction } from './transaction.mjs';
 import { priceLevels, ticks, formatLevel } from './price-levels.mjs';
 import { targetRange } from '../lib/trustee-rules.mjs';
+import { launch } from '../lib/deployment.mjs';
 import { feePreview, positionValue } from '../lib/trustee-fees.mjs';
 import { modes, duration, describeAction, element } from './trustee-fields.mjs';
 
@@ -22,7 +23,7 @@ function gas(eth) {
 
 function positionHighlights(info) {
   const fees = feePreview(info);
-  const box = element('div',null,'pool-stat');
+  const box = element('div',null,'pool-metric');
   box.id = 'pool-fees';
   if (!info.settings.position) {
     box.textContent = fees.label;
@@ -30,7 +31,7 @@ function positionHighlights(info) {
     return box;
   }
   const group = element('div',null,'pool-highlights');
-  const identity = element('div',null,'pool-stat');
+  const identity = element('div',null,'pool-metric');
   identity.id = 'pool-position-id';
   identity.append(element('span','Token ID'),element('strong','#' + info.settings.position));
   if (info.prices?.share != null) {
@@ -38,7 +39,7 @@ function positionHighlights(info) {
     identity.append(element('small','≈ ' + share + ' of active liquidity'));
   }
   const value = positionValue(info);
-  const principal = element('div',null,'pool-stat');
+  const principal = element('div',null,'pool-metric');
   principal.id = 'pool-value';
   principal.append(element('span','Position value'),element('strong',value?.usd ?? (value ? 'USD unavailable' : 'Unavailable')));
   if (value) principal.append(element('small',value.tokens));
@@ -69,15 +70,20 @@ function overview(info) {
   const inside = range && s.currentTick >= s.lower && s.currentTick < s.upper;
   const position = range ? (inside ? 'In range' : 'Out of range') :
     s.canRebalance ? 'Ready to open' : s.hasIncoming ? 'No open position' : 'Waiting for funds';
-  region.replaceChildren(element('h2', p.pair + ' · ' + position + (p.listed ? '' : ' · Delisted')));
+  const market = element('div',null,'pool-market');
+  const heading = element('h2',p.pair);
+  heading.append(element('span',position + (p.listed ? '' : ' · Delisted'),'pool-range-state'));
+  market.append(heading);
+  if (!launch.includes(p.pool)) market.append(element('p',p.pool,'pool-address'));
+  region.replaceChildren(market,positionHighlights(info));
+  let conversions;
   if (levels) {
     const {current, unit, base, at, dollars} = levels;
     const usd = dollars(current);
     const quote = element('p',null,'pool-quote');
     quote.append(element('strong',formatLevel(current) + ' ' + unit),
       element('span',usd ? '≈ ' + usd + ' per ' + base : 'USD unavailable'));
-    region.append(quote);
-    region.append(positionHighlights(info));
+    market.append(quote);
     const {lower,upper} = range ? s : targetRange(s);
     if (lower >= -887272 && upper <= 887272 && upper > lower) {
       const bar = element('div', null, 'pool-rail current');
@@ -94,16 +100,13 @@ function overview(info) {
       const bounds = element('div',null,'pool-bounds');
       bounds.append(element('span',formatLevel(at(upper))),element('span',range ? 'Current range' : 'Range preview'),
         element('span',formatLevel(at(lower))));
-      region.append(bar,bounds);
-      if (usd) region.append(element('p',levels.usdRange(lower,upper),'pool-usd'));
-      const span = levels.span(lower,upper);
-      const additional = element('div',null,'pool-market');
-      additional.append(element('span',span.inverse + ' ' + levels.quote + ' per ' + base),
-        element('span','Width · ' + span.width));
-      region.append(additional);
+      market.append(bar,bounds);
+      if (usd) market.append(element('p',levels.usdRange(lower,upper),'pool-usd'));
+      conversions = levels.span(lower,upper);
+      market.append(element('p','Width ' + conversions.width.split(' · ')[0],'pool-width'));
     }
-  } else region.append(element('p','Price unavailable.'),positionHighlights(info));
-  if (range && !s.manualReady) region.append(element('p','Next rebalance from ' + new Date(s.manualAt*1000).toUTCString() + '.'));
+  } else market.append(element('p','Price unavailable.'));
+  if (range && !s.manualReady) market.append(element('p','Next rebalance from ' + new Date(s.manualAt*1000).toUTCString() + '.'));
   const list = el('pool-settings').querySelector('dl');
   list.replaceChildren();
   const detail = (name, value) => list.append(element('dt', name), element('dd', value));
@@ -117,6 +120,10 @@ function overview(info) {
   if (levels) {
     const grid = Math.floor(s.currentTick / s.tickSpacing) * s.tickSpacing;
     detail('Spot price', formatLevel(levels.current) + ' ' + levels.unit);
+    if (conversions) {
+      detail((range ? 'Current range' : 'Range preview') + ' · ' + levels.quote + ' per ' + levels.base, conversions.inverse);
+      detail(range ? 'Current width' : 'Preview width', conversions.width);
+    }
     if (grid >= -887272) detail('Price at aligned tick ' + grid, formatLevel(levels.at(grid)) + ' ' + levels.unit);
   }
   if (info.prices?.updatedAt) detail('USD reference',new Date(info.prices.updatedAt*1000).toUTCString());
@@ -273,7 +280,7 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
     focusOn(el('pool-title'));
     load();
   }
-  async function review(request, control, summary) {
+  async function review(request, control, warning) {
     const wallet = connectedWallet();
     if (!info || view.hidden || busy || control.disabled || owner !== wallet || !allowed(wallet)) return;
     invalidate();
@@ -303,7 +310,8 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
         reviewTransaction({
           wallet, to: pool, data: instruction.data,
           title: label(selected) + ' · ' + selected.pair,
-          description: [summary, describeAction(instruction, settings, {...before,settings})].filter(Boolean).join('\n'),
+          description: describeAction(instruction, settings, {...before,settings}),
+          warning,
           async recheck() {
             if (!current()) return false;
             const next = await simulatePool(wallet.address, pool, instruction.method, instruction.args, data);

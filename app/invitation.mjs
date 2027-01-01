@@ -160,7 +160,7 @@ export function setupInvitation({ enter }) {
     // Only a static transcript needs a way to finish reading. A voluntary
     // replay can always be left to return to the existing app state.
     next.hidden = animated && !!discovery;
-    next.textContent = discovery ? 'Continue' : 'Back';
+    next.textContent = discovery ? 'Continue' : (animated ? 'Skip' : 'Back');
     elapsed = 0;
     narrated = paused = finished = false;
     if (!audio.hasAttribute('src')) audio.src = audio.dataset.src;

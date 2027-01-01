@@ -5,13 +5,32 @@ body:not(.playing) footer {
   background: white;
 }
 main:focus, #participation h1:focus { outline: none }
+
+/* Keyboard focus follows the shape of each control, including generated actions. */
+:where(footer, #participation, dialog) :is(button, a) { border-radius: 2rem }
+/* Compact text links and full-width rows have little room beside the label. */
+summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect),
+#tx-activity a, #tx-hash a, #pairing a, #pool-fields .pool-jump, .pool-suggest,
+.pool-direct, #reviewed-votes button, #active-nominations button { border-radius: .625rem }
+:where(footer, #participation, dialog) :is(button, a, summary, code):focus-visible {
+  outline: 2px solid #181b20;
+  outline-offset: 2px;
+}
 @media (max-width: 360px) {
   footer button, .tools button { padding-inline: 8px }
 }
 
-#participation {
+#participation, #wallet-dialog, #tx-dialog {
   --quiet: #626973;
+  --body: #434954;
+  --ink: #181b20;
+  --warning: #895112;
   --display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+#participation {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -21,73 +40,161 @@ main:focus, #participation h1:focus { outline: none }
 .stage {
   flex: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-width: 0;
   padding-block: max(3rem, env(safe-area-inset-top)) 2rem;
 }
+.stage :focus-visible { scroll-margin-bottom: var(--tools-height, 8rem) }
 .stage section { width: 100%; min-width: 0 }
-.stage h1 {
-  font: 600 clamp(40px, min(5vw, 8vh), 58px)/1.1 var(--display);
+.stage h1, #wallet-title, #tx-dialog h2 {
+  font: 600 clamp(2rem, 4vw, 2.625rem)/1.12 var(--display);
   letter-spacing: -.025em;
   margin: 0;
-}
-.stage p {
-  max-width: 25em;
-  margin: 0 auto;
-  font-size: clamp(17px, 1.55vw, 20px);
-  letter-spacing: -.012em;
-  line-height: 1.45;
   text-wrap: balance;
 }
-.work {
-  margin: clamp(1.3rem, 3.6vh, 2.25rem) auto 0;
+#title { font-size: clamp(2.5rem, 5vw, 3.5rem) }
+.stage p {
+  max-width: 26rem;
+  margin: 0 auto;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
 }
-#maintain {
-  padding: .4em .75em;
-  gap: .55em;
+.stage .caption { margin: .5rem auto 0; color: var(--quiet); font-size: .875rem }
+.stage button, .review-controls button, #wallet-dialog button { font-size: 1rem }
+.review-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  gap: .5rem 1rem;
+}
+.primary, #wallet.connect {
+  background: #101113;
+  color: white;
+  border-radius: 2rem;
+  padding-inline: 1.5rem;
+  min-height: 46px;
+  justify-content: center;
+}
+.primary:is(:hover,:focus-visible), #wallet.connect:is(:hover,:focus-visible) { background: #343940; color: white }
+.primary:focus-visible, #wallet.connect:focus-visible { outline: 2px solid #181b20; outline-offset: 3px }
+.primary:disabled, #maintenance-review:disabled {
+  cursor: default; background: #eceef1; color: #575e68;
+}
+#participation button[aria-busy=true] { cursor: progress }
+.review-controls button:not(.primary):enabled:hover, summary:hover { text-decoration: underline; text-underline-offset: .25em }
+summary {
+  display: list-item; width: fit-content; min-height: 44px;
+  font-size: .875rem; font-weight: 400; line-height: 1.5;
+  padding-block: .75rem; cursor: pointer;
+}
+summary:focus-visible { outline-offset: 4px }
+
+.work { margin: 1.5rem auto 0 }
+.work :is(#maintain, #personal, #vote, #propose, #nominate, #manage, #cancel-nominations button) {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  width: fit-content;
+  margin: .25rem auto 0;
+  padding: .5rem 1rem;
+  gap: .375em;
   color: inherit;
-  font: 500 clamp(21px, 2vw, 26px)/1.35 var(--display);
+  font: 500 clamp(1.25rem, 2vw, 1.5rem)/1.35 var(--display);
   letter-spacing: -.018em;
 }
-#maintain svg { height: .92em; width: .92em; stroke-width: 1.45 }
-#maintain:focus-visible { outline-offset: 4px }
-#status p { color: #515863 }
+.work button > svg { height: .75em; width: .75em; stroke-width: 1.75; flex-shrink: 0 }
+.work #retry svg { height: 1em; width: 1em; stroke-width: 1.5 }
+@media (hover: hover) {
+  .work button:enabled:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em }
+}
+.work :is(#wallet-retry, #vote-retry, #proposal-retry, #nomination-retry) {
+  display: flex; margin: .5rem auto; font-size: .875rem; color: var(--warning);
+}
+#status p { color: var(--body) }
 #message, #disclaimer, #effects .decisions { white-space: pre-line }
-.counts { margin: .85rem 0; white-space: pre-line }
-.counts strong { color: #343940; font-weight: 550 }
-#retry { margin-top: .6rem }
-#status:not([hidden]) + #maintain { margin-top: 1.25rem }
+.counts { margin: 1rem 0; white-space: pre-line }
+.counts strong { color: #343940; font-weight: 600 }
+#retry { margin-top: .5rem }
+#status:not([hidden]) + #maintain { margin-top: 1rem }
+
 #detail { width: min(31.5rem, 100%) }
-#preview-title { font-size: clamp(35px, 4vw, 46px) }
-#detail .caption {
-  margin: .9rem auto 0;
-  color: var(--quiet);
-  font-size: 15px;
-}
 #effects, #technical { text-align: left; overflow-wrap: anywhere }
-#effects { margin-top: clamp(2rem, 5vh, 3rem) }
-#effects article + article { margin-top: 1.8rem }
+#effects { margin-top: 2rem }
+#effects article + article { margin-top: 1.5rem }
 #effects h2 {
-  font: 560 clamp(20px, 2vw, 23px)/1.25 var(--display);
+  font: 600 1.25rem/1.25 var(--display);
   letter-spacing: -.018em;
-  margin: 0 0 .4rem;
+  margin: 0;
 }
 #effects p {
-  margin: .2rem 0 0;
-  color: #434954;
-  font-size: clamp(16px, 1.5vw, 18px);
+  margin: .5rem 0 0;
+  color: var(--body);
   text-wrap: pretty;
   max-width: none;
 }
-#effects strong { font-weight: 580; color: #181b20 }
-#effects .note { color: #895112 }
-#technical {
-  margin-top: .9rem;
-  color: var(--quiet);
-  font-size: 14px;
-  line-height: 1.6;
+#effects strong { font-weight: 600; color: var(--ink) }
+#effects .note, #detail :is(#maintenance-status, #maintenance-warning) { color: var(--warning) }
+#detail :is(#maintenance-status, #maintenance-warning) { font-size: .875rem; margin-top: 1rem }
+#effects .dependency { font-size: .875rem; color: var(--quiet) }
+#effects h2 label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: .5rem;
+  margin-block: -.5rem;
 }
-summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weight: 500 }
+#effects input[type=checkbox] {
+  order: 1;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  margin: 0 .125rem;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+/* Keep native checkbox semantics and the system rendering in forced colours. */
+:is(#effects, #tx-resolution) input[type=checkbox] {
+  border-radius: 30%;
+  cursor: pointer;
+}
+:is(#effects, #tx-resolution) input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (forced-colors: none) {
+  :is(#effects, #tx-resolution) input[type=checkbox] {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: white;
+    border: 1.5px solid var(--quiet);
+  }
+  :is(#effects, #tx-resolution) input[type=checkbox]:disabled { opacity: .55; cursor: default }
+  :is(#effects, #tx-resolution) input[type=checkbox]:checked {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  :is(#effects, #tx-resolution) input[type=checkbox]:checked::after {
+    content: '';
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+}
+#effects article:has(input) p { padding-right: 2rem }
+#technical { margin-top: .5rem; color: var(--quiet); font-size: .875rem }
+#technical > summary, #draft-review summary { margin-inline: auto }
+#maintenance-refresh { color: var(--quiet) }
 #calls { text-wrap: pretty }
 #calls > div { margin-top: .75rem }
 #calls code {
@@ -98,28 +205,7 @@ summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weigh
   white-space: pre-wrap;
   unicode-bidi: plaintext;
 }
-.review-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 1.25rem;
-  gap: 1rem;
-}
-#back, .primary { font-size: 16px }
-.primary {
-  background: #181b20;
-  color: white;
-  border-radius: 2rem;
-  padding: 0 1.45rem;
-  min-height: 46px;
-  justify-content: center;
-}
-.primary:hover, .primary:focus-visible { background: #3b4049; color: white }
-.primary:focus-visible { outline: 2px solid #181b20; outline-offset: 3px }
-.primary:disabled { background: #575e68; cursor: progress }
-#effects .outcome { font-size: 15px; margin-top: .5rem; font-weight: 500; color: #276247 }
-#effects .outcome.note { color: #895112 }
+
 .tools {
   position: sticky;
   bottom: 0;
@@ -146,8 +232,8 @@ summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weigh
   text-decoration: none;
   text-wrap: balance;
 }
-#replay:is(:hover, :focus-visible) { color: #181b20; text-decoration: underline; text-underline-offset: 3px }
-#replay:focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#replay:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+#replay:focus-visible { color: var(--ink) }
 #wallet-controls { display: inline-flex; align-items: center; position: relative }
 #wallet:not(.connect) { padding-right: 0 }
 #wallet span::after { content: ' ·' }
@@ -162,26 +248,18 @@ summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weigh
   font-size: 13px;
   pointer-events: none;
 }
-#wallet-dialog {
-  border: 0;
-  background: white;
-  color: inherit;
-  width: min(100%, 30rem);
-  max-width: 100%;
-  padding: 2rem clamp(1.5rem, 6vw, 3rem);
+#wallet.connect { padding-inline: 1.25rem; min-height: 44px }
+#tx-dialog, #wallet-dialog {
+  background: white; border: 0; max-width: 100%; width: min(100%, 33rem);
+  padding: 2rem clamp(1.25rem, 6vw, 2rem);
+  overflow-wrap: anywhere;
 }
-#wallet-dialog::backdrop { background: white }
-#wallet-title {
-  font: 600 36px/1.1 "SF Pro Display", -apple-system, system-ui, sans-serif;
-  letter-spacing: -.025em;
-  margin: 0 0 .7rem;
-}
-#wallet-dialog p { color: #575e68; font-size: 15px; line-height: 1.5; margin: 0; text-wrap: balance }
-#wallet-dialog button { font-size: 16px }
-#wallet-dialog #wallet-mode { margin: 0 0 1.8rem }
-#wallet-options { display: grid; justify-items: center; gap: .6rem }
-#wallet-options button { font-size: 19px; color: #181b20; letter-spacing: -.018em }
-#wallet-options button:hover, #forget:hover { text-decoration: underline; text-underline-offset: .25em }
+#tx-dialog::backdrop, #wallet-dialog::backdrop { background: white }
+#wallet-dialog p { color: var(--body); margin: 0; text-wrap: balance }
+#wallet-dialog #wallet-mode { margin: .5rem 0 0; font-size: .875rem; color: var(--quiet) }
+#wallet-options { display: grid; justify-items: center; gap: .5rem }
+#wallet-options, #wallet-info, #pairing { margin-top: 1.5rem }
+#wallet-dialog button:not(.primary):enabled:hover { text-decoration: underline; text-underline-offset: .25em }
 #wallet-dialog #account {
   color: #181b20;
   overflow-wrap: anywhere;
@@ -220,36 +298,50 @@ summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weigh
   #participation.arrive .tools { animation: appear 1s .75s ease-in-out both }
   .stage section:not([hidden]) { animation: appear .32s ease-out both }
   #participation:not(.arrive) #actions { animation: none }
-  #maintain svg, #back svg { transition: transform .24s ease }
-  #maintain:is(:hover, :focus-visible) svg { transform: translateX(4px) }
+  #back svg { transition: transform .24s ease }
   #back:is(:hover, :focus-visible) svg { transform: translateX(-4px) }
 }
 
 
-#technical > summary, #draft-review summary, #holder-technical summary {
-  margin-inline: auto; min-height: 44px; font-size: 13px; font-weight: 400;
-}
-#tx-dialog {
-  color: #181b20; border: 0; width: min(100%, 33rem); max-width: 100%;
-  padding: 2rem clamp(1.25rem, 5vw, 2.25rem); text-align: left;
-  overflow-wrap: anywhere; font-size: 16px; line-height: 1.5;
-}
-#tx-dialog::backdrop { background: white }
-#tx-dialog h2 { font-size: clamp(26px,4vw,34px); letter-spacing: -.025em; line-height: 1.12; margin: .5rem 0 1rem }
-#tx-dialog p { margin: .9rem 0; color: #434954; white-space: pre-line; text-wrap: pretty }
-#tx-dialog .network { padding: 0; color: #626973; margin: 0 }
+
+#tx-dialog { text-align: left }
+#tx-dialog .identifier { white-space: nowrap; display: inline-block }
+#tx-dialog h2 { font-size: clamp(1.75rem, 3vw, 2.125rem) }
+#tx-dialog p { margin: .5rem 0 0; color: var(--body); white-space: pre-line; text-wrap: pretty }
+#tx-dialog .network { padding: 0; color: var(--quiet); margin: 0 0 .5rem }
 #tx-title:focus { outline: none }
-#tx-description { white-space: pre-line; color: #434954; text-wrap: pretty }
-#tx-description h3 { font-size: 1rem; margin: 1rem 0 .15rem; font-weight: 600; color: #181b20 }
-#tx-description p { font-size: 15px; margin: 0; text-wrap: pretty }
-#tx-dialog dl { margin: 1.5rem 0 0; font-size: 14px }
-#tx-dialog dt { color: #626973; margin-top: .75rem }
-#tx-dialog dd { margin: .1rem 0 0; font-variant-numeric: tabular-nums }
-#tx-dialog details { color: #626973; font-size: 14px }
-#tx-dialog code { display: block; max-height: 10rem; overflow: auto; white-space: pre-wrap; font-size: 13px }
-#tx-dialog #tx-notice, #tx-dialog #tx-hash { font-size: 14px }
-#tx-dialog #tx-status { font-size: 15px; font-weight: 500 }
-#tx-dialog #tx-status.problem { color: #895112 }
+#tx-description { margin-top: 1.5rem }
+#tx-description h3 { font-size: 1.125rem; margin: 1rem 0 0; font-weight: 600; line-height: 1.3; letter-spacing: -.015em }
+#tx-dialog .target { font-size: .875rem; color: var(--quiet); margin-top: .25rem }
+#tx-dialog dl { margin: 0; font-size: .875rem }
+#tx-dialog dt { color: var(--quiet) }
+#tx-dialog dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; user-select: all }
+#tx-dialog #tx-route {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem;
+  margin-block: 1.5rem 1rem;
+}
+#tx-details { color: var(--quiet); font-size: .875rem; margin-top: .25rem }
+#tx-details dd { margin-bottom: .75rem }
+#tx-dialog code {
+  display: block; max-height: 12rem; overflow: auto; padding: .25rem;
+  white-space: pre-wrap; font-size: .8125rem; color: var(--body);
+}
+#tx-dialog #tx-notice, #tx-dialog #tx-hash { font-size: .875rem }
+#tx-dialog #tx-status { margin-top: 1rem; font-weight: 500 }
+#tx-dialog .note, #tx-dialog #tx-status.problem { color: var(--warning) }
+#tx-dialog.completed { text-align: center }
+#tx-dialog.completed .network { display: none }
+#tx-dialog.completed #tx-status { text-wrap: balance }
+#tx-dialog.completed #tx-hash a { padding-block: .75rem }
+#tx-dialog .review-controls { margin-top: 1rem; gap: .5rem }
+#tx-dialog, #wallet-dialog { max-height: calc(100dvh - 2rem); overflow-y: auto }
+@media (max-height: 480px) {
+  #tx-dialog, #wallet-dialog { padding-block: 1rem; max-height: 100dvh }
+  #tx-dialog .network { margin-bottom: .25rem }
+  #tx-description, #tx-dialog .review-controls { margin-top: .5rem }
+  #tx-dialog #tx-route { margin-block: .75rem .5rem }
+}
+#tx-dialog p:empty { display: none }
 #tx-activity {
   grid-column: 1 / -1; flex: 0 0 100%; min-width: 0; max-width: 100%;
   display: flex; align-items: center; justify-content: center; gap: .75rem;
@@ -270,52 +362,19 @@ summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-weigh
 #tx-hash a { display: inline-block; padding-block: .25rem }
 #tx-list button { display: block; padding-inline: 0; text-align: left; font-size: 14px }
 #tx-recheck:disabled { opacity: .65; cursor: progress }
-#tx-resolution { font-size: 14px; color: #434954 }
+#tx-resolution { font-size: 14px; color: #434954; margin-top: 1rem }
 #tx-resolution label { display: flex; gap: .6rem; align-items: flex-start }
 #tx-resolution input { accent-color: #181b20; flex: 0 0 auto; width: 17px; height: 17px; margin: .15rem 0 0 }
 #tx-refresh { padding: .35rem 0; color: #181b20; text-decoration: underline; text-underline-offset: .2rem }
 #tx-refresh:disabled { color: #757b85; text-decoration: none; cursor: default }
-#tx-dialog .review-controls { margin-top: 1.4rem; gap: .5rem }
-#tx-dialog .primary { font-size: 15px; padding-inline: 1.2rem }
-#tx-dialog p:empty { display: none }
-@media (max-width: 430px) {
-  #tx-dialog dd { font-size: 13px }
+#tx-dismiss { padding: 0; width: 44px; flex-shrink: 0; justify-content: center }
+#tx-dismiss svg { width: 16px; height: 16px }
+#tx-others summary { display: flex; align-items: center; padding: 0 .25rem; color: var(--quiet) }
+#tx-list {
+  position: absolute; inset: auto 0 100%; background: white;
+  max-height: 40dvh; overflow-y: auto; padding: .5rem;
 }
-html { scroll-padding-bottom: 7.5rem }
-#maintenance-refresh { font-size: 15px }
-#maintenance-review:disabled { cursor: default; background: #eceef1; color: #626973 }
-#maintenance-review[aria-busy=true] { cursor: progress }
-#detail :is(#maintenance-status, #maintenance-warning) { font-size: 15px; margin: .85rem auto; color: #895112 }
-#effects h2 label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .8rem;
-  cursor: pointer;
-  min-height: 44px;
-  padding-block: .45rem;
-  margin-block: -.45rem;
-}
-#effects input[type=checkbox] {
-  order: 1;
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  margin: 0 .2rem;
-  accent-color: #181b20;
-  cursor: pointer;
-}
-#effects input:focus-visible { outline: 2px solid #181b20; outline-offset: 4px }
-#effects article:has(input) p { padding-right: 2rem }
-#effects .dependency { font-size: 15px; color: var(--quiet) }
-#wallet.connect {
-  padding-inline: 1.15rem;
-  background: #181b20;
-  color: white;
-  border-radius: 2rem;
-}
-#wallet.connect:is(:hover,:focus-visible) { background: #3b4049 }
-#wallet.connect:focus-visible { outline: 2px solid #181b20; outline-offset: 3px }
+#tx-list button { margin-inline: auto; text-align: center }
 @media (min-width: 650px) {
   .tools { display: grid; grid-template-columns: 1fr auto 1fr }
   #replay { justify-self: end }
@@ -324,20 +383,27 @@ html { scroll-padding-bottom: 7.5rem }
 @media (max-width: 570px) {
   .tools { padding-bottom: max(8px, env(safe-area-inset-bottom)) }
   .tools .network { padding-block: .55rem .35rem }
-  #detail .review-controls { gap: .45rem }
-  #detail .review-controls button { font-size: 14px; padding-inline: .65rem }
-  #detail #maintenance-review { padding-inline: 1rem }
+  .review-controls { gap: .5rem }
+  .review-controls button:not(.primary) { padding-inline: .5rem }
+  #detail .review-controls button { font-size: .875rem }
+  #detail #maintenance-review, #tx-dialog .primary { padding-inline: 1rem }
+  #tx-activity { gap: .5rem }
 }
 @media (max-width: 420px) {
   .tools { display: grid; grid-template-columns: minmax(0, auto) auto }
   .tools .network { grid-column: 1 / -1 }
   #wallet:not(.connect) { flex-direction: column; justify-content: center; gap: 2px }
   #wallet span::after { content: none }
-  #replay { min-width: 0; padding-inline: 0 }
+  #replay { min-width: 0; padding-inline: .5rem }
 }
 @media (max-width: 365px) {
+  #tx-dialog #tx-route { column-gap: .5rem; letter-spacing: -.015em }
   #wallet.connect { padding-inline: .75rem }
-  #detail .review-controls { gap: .2rem }
-  #detail .review-controls button { padding-inline: .4rem }
-  #detail #maintenance-review { padding-inline: .8rem }
+  #detail .review-controls { column-gap: .25rem }
+  #detail .review-controls button:not(.primary) { padding-inline: .25rem }
+  #maintenance-review:not([hidden]) { order: -1; margin-inline: 25% }
+  #maintenance-review { white-space: nowrap }
+  #tx-dialog .review-controls { column-gap: .25rem }
+  #tx-dialog .primary { font-size: .9375rem }
+  #tx-activity { gap: .25rem }
 }

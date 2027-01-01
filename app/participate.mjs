@@ -17,6 +17,10 @@ if (['localhost', '127.0.0.1'].includes(location.hostname) && (location.search |
 }
 const byId = id => document.getElementById(id);
 const page = byId('participation');
+const tools = page.querySelector('.tools');
+new ResizeObserver(() => {
+  if (!page.hidden) page.style.setProperty('--tools-height', tools.offsetHeight + 'px');
+}).observe(tools);
 const actions = byId('actions');
 const detail = byId('detail');
 const maintain = byId('maintain');
@@ -161,14 +165,20 @@ async function review(selection, wallet) {
   const title = multiple ? entries.length + ' calls · One transaction' : selection[0].title;
   const descriptions = selection.map((item, i) => {
     const forecast = forecasts[i];
-    let text = item.description;
-    if (forecast && text.includes('The recipient can’t be verified.')) {
-      text = text.replace(' Execution may fail.', '');
-    }
-    return { title: item.title, text: [text, forecast].filter(Boolean).join('\n') };
+    const warning = forecast.includes('execution would fail')
+      ? item.warning?.replace(' Execution may fail.', '') : item.warning;
+    const caution = forecast && (warning || /would fail|couldn’t verify/.test(forecast));
+    return {
+      title: item.title,
+      text: [item.description, !caution && forecast].filter(Boolean).join('\n'),
+      warning: [warning, caution && forecast].filter(Boolean).join('\n')
+    };
   });
   reviewTransaction({
     wallet, title, description: multiple ? descriptions : descriptions[0].text, maintenance: entries,
+    warning: multiple ? undefined : descriptions[0].warning,
+    reviewDetails: selection.flatMap((item, i) => item.details
+      ? [(multiple ? (i + 1) + '. ' + item.title + '\n' : '') + item.details] : []).join('\n\n'),
     async recheck() {
       if (!valid()) return false;
       const snapshot = await readMaintenance();

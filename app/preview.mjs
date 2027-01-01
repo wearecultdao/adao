@@ -1,6 +1,6 @@
 import { vault, treasury, formatCult } from '../lib/vault.mjs';
 import { governor, distributor, delegatee } from '../lib/legacy.mjs';
-import { describeInvestment } from './investment.mjs';
+import { describeInvestment, waitTime } from './investment.mjs';
 import { alternativeToRebalance, toggle, tradesCult } from '../lib/selection.mjs';
 
 function append(parent, tag, text, name) {
@@ -15,11 +15,6 @@ function duration(seconds) {
   if (seconds % 3600 === 0) return seconds / 3600 + '-hour';
   if (seconds % 60 === 0) return seconds / 60 + '-minute';
   return seconds + '-second';
-}
-
-function waitTime(seconds) {
-  if (seconds % 3600) return seconds + ' seconds';
-  return seconds === 3600 ? '1 hour' : seconds / 3600 + ' hours';
 }
 
 function displayCult(raw) {
@@ -37,11 +32,11 @@ function moment(seconds) {
 function describeProposal(article, entry) {
   const single = entry.actions.length === 1 && entry.actions[0];
   if (entry.kind === 'vote') {
-    const line = append(article, 'p', 'The delegatee would vote ');
+    const line = append(article, 'p', 'The legacy delegatee votes ');
     append(line, 'strong', entry.support ? 'Yes' : 'No');
-    if (entry.support) line.append(' to a payment for dCULT stakers.');
+    if (entry.support) line.append(' on a payment to the dCULT distributor.');
     else if (single.recipient && single.recipient !== distributor) {
-      line.append('. The proposed recipient is ' + single.recipient.slice(0, 6) + '…' + single.recipient.slice(-4) + '.');
+      line.append('. Proposed recipient · ' + single.recipient);
     } else line.append('. It only supports a single payment to the dCULT distributor.');
     return;
   }
@@ -49,13 +44,13 @@ function describeProposal(article, entry) {
     append(article, 'p', 'Start the legacy DAO’s ' + duration(entry.delay) + ' wait before execution.');
   }
   if (single.recipient) {
-    const direction = entry.kind === 'queue' ? 'If executed, this would register ' : 'This would register ';
+    const direction = entry.kind === 'queue' ? 'Execution would register ' : 'Register ';
     const recipient = single.recipient === distributor ? 'the dCULT distributor' : single.recipient;
-    append(article, 'p', direction + recipient + ' for a future payment. Funding happens separately.');
+    append(article, 'p', direction + recipient + ' for a future payment. Funding is separate.');
   } else if (single.registration) {
     append(article, 'p', 'The recipient can’t be verified. Execution may fail.', 'note');
   } else {
-    append(article, 'p', 'The effect of this proposal is unclear. Review the individual calls below.', 'note');
+    append(article, 'p', 'Unverified proposal. Check each call before proceeding.', 'note');
   }
   if (entry.kind === 'execute') append(article, 'p', 'Execution closes ' + moment(entry.expires) + '.');
 }
@@ -69,11 +64,11 @@ function describe(article, entry) {
   }
   if (entry.kind === 'stake') {
     append(article, 'h2', entry.forwarded > 0n ? 'Stake idle CULT and harvest rewards' : 'Stake idle CULT');
-    const line = append(article, 'p', 'This DAO’s community vault would stake ');
+    const line = append(article, 'p', 'Permanently stake ');
     append(line, 'strong', displayCult(entry.principal) + '\u00a0CULT');
-    line.append(' permanently from its own balance.');
+    line.append(' from the community vault.');
     if (entry.forwarded > 0n) {
-      const rewards = append(article, 'p', 'The same call would forward ');
+      const rewards = append(article, 'p', 'Send ');
       append(rewards, 'strong', displayCult(entry.forwarded) + '\u00a0CULT');
       rewards.append(' in rewards to the treasury.');
     }
@@ -81,15 +76,15 @@ function describe(article, entry) {
   }
   if (entry.kind === 'harvest') {
     append(article, 'h2', 'Harvest vault rewards');
-    const line = append(article, 'p', 'This DAO’s community vault would forward ');
+    const line = append(article, 'p', 'Send ');
     append(line, 'strong', displayCult(entry.forwarded) + '\u00a0CULT');
-    line.append(' in rewards to the treasury. The vault’s stake would stay the same.');
+    line.append(' from the community vault to the treasury. The stake stays unchanged.');
     return;
   }
   if (entry.kind === 'request') {
     append(article, 'h2', 'Request distribution');
-    const who = entry.afterStake ? 'After staking, the vault' : 'This DAO’s community vault';
-    append(article, 'p', who + ' would submit proposal #' + entry.id + ' for one payment to dCULT stakers. The legacy DAO would decide by vote.');
+    const when = entry.afterStake ? 'After staking, submit' : 'Submit';
+    append(article, 'p', when + ' proposal #' + entry.id + ' through the community vault. The legacy DAO votes on one payment to dCULT stakers.');
     return;
   }
   const titles = { queue: 'Queue proposal', execute: 'Execute proposal', vote: 'Delegatee vote on proposal' };
@@ -119,7 +114,9 @@ function callDetails(container, entry) {
   }[entry.kind];
   append(row, 'strong', name);
   append(row, 'code', method + '\n' + to);
-  if (investment) for (const detail of investment.extra) append(row, 'code', detail);
+  if (investment) {
+    for (const detail of [...investment.extra, ...(investment.technical ?? [])]) append(row, 'code', detail);
+  }
   if (entry.kind === 'stake') append(row, 'div', 'Vault stake · ' + formatCult(entry.principal) + ' CULT');
   if (entry.forwarded > 0n) append(row, 'code', 'Treasury · ' + formatCult(entry.forwarded) + ' CULT\n' + treasury);
   if (entry.kind === 'vote' && entry.weight) append(row, 'div', 'Voting power · ' + formatCult(entry.weight) + '\u00a0dCULT');
@@ -161,18 +158,24 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     const article = append(effects, 'article');
     describe(article, entry);
     const title = article.querySelector('h2').textContent;
-    const copy = Array.from(article.querySelectorAll('p'), p => p.textContent);
-    if (entry.kind === 'pool') {
+    const copy = Array.from(article.querySelectorAll('p:not(.note)'), p => p.textContent);
+    const warning = article.querySelector('.note')?.textContent;
+    const details = [];
+    if (entry.kind === 'pool' || entry.kind === 'treasury') {
       const info = describeInvestment(entry);
-      if (entry.action !== 'exit') copy.push(entry.pair + ' · ' + entry.pool);
+      if (entry.kind === 'pool' && entry.action !== 'exit') copy.push(entry.pair);
       copy.push(...info.extra);
+      details.push(...(info.technical ?? []));
     }
-    if (entry.kind === 'treasury') copy.push(...describeInvestment(entry).extra);
-    if (entry.kind === 'stake' && displayCult(entry.principal).startsWith('≈')) copy.push('Vault stake · ' + formatCult(entry.principal) + ' CULT');
-    if (entry.kind === 'execute' || entry.kind === 'queue') {
+    if (entry.kind === 'stake' && entry.weight) details.push('Legacy voting power after staking · ' + formatCult(entry.weight) + ' dCULT');
+    if (entry.kind === 'vote' && entry.weight) copy.push('Voting power · ' + formatCult(entry.weight) + ' dCULT');
+    if (entry.kind === 'request') details.push('dCULT distributor\n' + distributor);
+    if (entry.forwarded > 0n) details.push('Treasury\n' + treasury);
+    if (entry.actions) {
       for (const action of entry.actions) {
-        if (!action.registration && !action.recipient) {
-          copy.push([action.target, action.signature || 'Raw call', action.data, action.value + ' wei'].join(' · '));
+        if (action.recipient && entry.actions.length > 1) copy.push('Recipient · ' + action.recipient);
+        if (!action.registration) {
+          copy.push([action.target, action.signature || 'Raw call', action.value + ' wei'].join(' · '));
         }
       }
     }
@@ -197,7 +200,14 @@ export function renderPreview(entries, block, { review, connected, retained }) {
         update();
       };
     }
-    return { input, entry, title, description: copy.join('\n') };
+    // Keep long fractions exact in the review without repeating an amount.
+    let description = copy.join('\n');
+    for (const raw of [entry.principal, entry.forwarded]) {
+      if (raw > 0n && displayCult(raw).startsWith('≈')) {
+        description = description.replace(displayCult(raw) + '\u00a0CULT', formatCult(raw) + '\u00a0CULT');
+      }
+    }
+    return { input, entry, title, description, warning, details: details.join('\n') };
   });
   const selected = () => rows.filter((_, i) => flags[i]);
   function update() {
@@ -215,14 +225,25 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     button.textContent = checking ? 'Checking…' : count > 1 ? 'Review ' + count + ' calls' : 'Review';
     caption.textContent = !count ? 'Choose one or more actions.'
       : count > 1 ? count + ' calls · One transaction'
-      : multiple ? 'One action selected.' : 'One transaction.';
+      : multiple ? 'One action selected.' : '';
     if (!wallet && count) caption.textContent = count > 1
       ? count + ' calls · One transaction\nConnect your wallet below to review.'
       : 'Connect your wallet below to review.';
     if (wallet && !wallet.mainnet) caption.textContent = 'Select Ethereum mainnet in your wallet.';
+    caption.hidden = !caption.textContent;
     calls.replaceChildren();
-    append(calls, 'span', 'Ethereum mainnet · Block ' + block.toLocaleString('en-US'));
-    for (const row of count ? selection : rows) callDetails(calls, row.entry);
+    // A connected wallet has call data in the final review. Keep ballot
+    // counts available here even when the final review is available.
+    for (const row of count ? selection : rows) {
+      if (!wallet?.mainnet) callDetails(calls, row.entry);
+      else if (row.entry.counts) renderCounts(calls, row.entry.counts);
+    }
+    const technical = document.querySelector('#technical');
+    technical.hidden = !calls.childElementCount;
+    if (!technical.hidden) {
+      technical.querySelector('summary').textContent = wallet?.mainnet ? 'Vote counts' : 'Details';
+      calls.prepend('Block ' + block.toLocaleString('en-US'));
+    }
   }
   const firstArticle = effects.firstElementChild;
   button.onclick = async () => {

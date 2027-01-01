@@ -4,7 +4,9 @@ import { reviewTransaction } from './transaction.mjs';
 import { governor } from '../lib/treasury.mjs';
 import { proposalOptions, simulateProposal, prepareProposal, checkModule, sameProposal } from '../lib/proposer.mjs';
 import { draftChoices, shareBps, zero } from './drafts.mjs';
-import { short, poolName, wording, ruleCopy, reviewText, categoryName as category, time as date } from '../lib/ballots.mjs';
+import { short, ruleCopy, categoryName as category, time as date } from '../lib/ballots.mjs';
+import { decisionReview } from './governance-review.mjs';
+import { launch } from '../lib/deployment.mjs';
 
 const el = id => document.getElementById(id);
 const link = el('propose');
@@ -33,11 +35,11 @@ function formState(options) {
 
 function notice({ opensAt, nextNoticeAt, closesAt, timestamp, full, needsFinalization }) {
   if (needsFinalization) return 'Finalize pending decisions under Maintain before nominating.';
-  if (full) return 'The registry is full. A place must open before a new nomination.';
+  if (full) return 'The registry is full. Nominations must wait for a vacancy.';
   if (opensAt > timestamp) return 'Nominations open on ' + date(opensAt) + '.';
-  if (closesAt > timestamp) return 'No nomination slot remains for this wallet in the current round.';
+  if (closesAt > timestamp) return 'This wallet has no nomination slot left this round.';
   if (nextNoticeAt > timestamp) return 'The next round can be announced on ' + date(nextNoticeAt) + '.';
-  return 'Choose Maintain → Announce a proposal round. Nominations open seven days later.';
+  return 'Under Maintain, choose “Announce a proposal round”. Nominations open seven days later.';
 }
 
 function showCheck(result) {
@@ -46,56 +48,29 @@ function showCheck(result) {
     return;
   }
   const title = document.createElement('h2');
-  title.textContent = 'Interface checks passed · ' + category(result.category);
+  title.textContent = category(result.category) + ' funding';
   const note = document.createElement('p');
-  note.textContent = 'No nomination was submitted. Review the strategy and custody of funds separately.';
+  note.textContent = 'Interface checks passed. No nomination was submitted.';
+  const caution = document.createElement('p');
+  caution.textContent = 'Verify the strategy and who controls the funds.';
+  caution.className = 'caution';
   const details = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = 'Details';
+  summary.textContent = 'Compatibility details';
   const info = document.createElement('code');
   info.textContent = ['Block ' + result.block.toLocaleString('en-US'), 'Module · ' + result.recipient,
     'Owner · ' + result.owner, 'Vault · ' + result.vault, 'Staking destination · ' + result.stakingDestination,
     'Runtime code hash · ' + result.moduleCode].join('\n');
   details.append(summary, info);
-  review.append(title, note, details);
+  review.append(title, note, caution, details);
   review.hidden = false;
 }
 
-function display({ id, draft, method, block }) {
-  const { question, summary: impact, detail } = wording(draft);
-  const line = (element, value) => {
-    const node = document.createElement(element);
-    node.textContent = value;
-    review.append(node);
-  };
-  if (draft.action === 0) {
-    line('h2', 'Nominate ' + poolName(draft.recipient) + (draft.listed === false ? ' again' : ''));
-    line('p', category(draft.category) + ' funding · dCULT holders would vote on registration.');
-    line('p', 'Verify the strategy and fund flows separately.');
-  } else {
-    line('h2', question);
-    if (impact) line('p', impact);
-  }
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = 'Details';
-  const effect = document.createElement('p');
-  effect.textContent = detail;
-  const rule = document.createElement('p');
-  rule.textContent = ruleCopy(draft);
-  const code = document.createElement('code');
-  const args = [draft.recipient];
-  if (draft.action === 0 || draft.action === 1) args.push(draft.action === 0);
-  if (draft.exitBps) args.push(draft.exitBps);
-  if (draft.trustee) args.push(draft.trustee.slot, draft.trustee.next);
-  if (draft.interval) args[0] = draft.interval;
-  args.push(JSON.stringify(draft.description));
-  code.textContent = 'Estimated proposal #' + id + ' · Block ' + block.toLocaleString('en-US') +
-    '\n' + governor + '\n' + method + '(' + args.join(', ') + ')';
-  if (draft.moduleCode) code.textContent += '\nRuntime code hash · ' + draft.moduleCode;
-  details.append(summary, effect, rule, code);
-  review.append(details);
-  review.hidden = false;
+function proposalDetails({ id, draft, block }, details) {
+  const lines = ['Estimated proposal #' + id + ' · Block ' + block.toLocaleString('en-US'), ruleCopy(draft)];
+  if (details) lines.push(details);
+  if (draft.moduleCode) lines.push('Runtime code hash · ' + draft.moduleCode);
+  return lines.join('\n');
 }
 
 export function setupProposing({ focusOn, onExit, onChange }) {
@@ -133,24 +108,27 @@ export function setupProposing({ focusOn, onExit, onChange }) {
     const custom = action === 0 && !recipient;
     const ask = custom || (!!trustee && !clear);
     el('draft-address-label').hidden = !ask;
-    el('draft-address-label').firstChild.textContent = custom ? 'Module address' : 'New trustee address';
+    el('draft-address-label').firstChild.textContent = custom ? 'Deployed module address' : 'New trustee address';
     input.required = ask;
     input.value = '';
     share.required = !!minBps;
     share.value = '';
     el('draft-share-label').hidden = !minBps;
-    share.placeholder = minBps ? minBps / 100 + ' to 10' : '';
+    share.placeholder = minBps ? (minBps / 100).toFixed(2) : '';
     reason.value = '';
     const context = [];
-    if (checkOnly) context.push(notice(options), 'This check won’t submit a nomination.');
-    else if (custom) context.push('Enter a deployed Ethereum module. The DAO votes on registration.');
-    else if (recipient !== zero) context.push(recipient + (item.listed === false ? ' · Delisted' : ''));
+    if (checkOnly) context.push(notice(options));
+    else if (custom) context.push('dCULT holders vote on registration.');
+    else if (recipient !== zero) {
+      const address = launch.includes(recipient) ? short(recipient) : recipient;
+      context.push(address + (item.listed === false ? ' · Delisted' : ''));
+    }
     if (trustee) {
       context.push(trustee.previous === zero ? 'This seat is vacant.' : 'Current trustee · ' + trustee.previous);
       context.push('Other seat, unchanged · ' + (trustee.other === zero ? 'Vacant' : trustee.other));
     }
     if (action === 6) context.push('Current wait · ' + item.currentInterval / 86400 + ' days');
-    if (minBps) context.push('From ' + minBps / 100 + '% to 10%, in steps of 0.01%.');
+    if (minBps) context.push('Withdraw ' + minBps / 100 + '% to 10% in steps of 0.01%.');
     if (item.nextPartialExitAt > options.timestamp) context.push('If approved, execution must wait until ' + date(item.nextPartialExitAt) + '.');
     if (item.exitBps === 10000) context.push('A full exit permanently retires the module.');
     el('draft-context').textContent = context.join('\n');
@@ -190,9 +168,9 @@ export function setupProposing({ focusOn, onExit, onChange }) {
       reason.value = draft.reason;
     }
     if (form.hidden) status.textContent = 'No proposals are available for this wallet right now.';
-    const role = nominating && options.nomination ? ' · Nomination trustee' : '';
-    el('proposal-mode').textContent = short(owner.address) + role +
-      (checkOnly ? '' : ' · The Ethereum RPC provider can read your draft when you review it.');
+    el('proposal-mode').textContent = form.hidden ? '' : checkOnly
+      ? 'This check won’t submit a nomination.'
+      : 'Your Ethereum provider can see the draft during review.';
     if (options.missingModules.length) {
       status.textContent = 'Some module actions could not be checked.';
       recheck.hidden = false;
@@ -304,14 +282,15 @@ export function setupProposing({ focusOn, onExit, onChange }) {
       const result = await simulateProposal(wallet.address, draft);
       if (!current()) return;
       if (result.state === 'simulated' && result.data === request.data) {
-        display(result);
         const title = draft.action === 0 ? 'Nominate a module' : 'Propose a change';
+        const { facts, warning, details } = decisionReview(result.draft);
         const description = [
-          'Open a seven-day vote.', reviewText(result.draft),
-          draft.description ? 'Public description · ' + JSON.stringify(draft.description) : 'No description.'
-        ].join('\n');
+          'Open a seven-day vote.', facts,
+          draft.description && 'Public reason · ' + JSON.stringify(draft.description)
+        ].filter(Boolean).join('\n');
         reviewTransaction({
           wallet, title, description, to: governor, data: result.data,
+          warning, reviewDetails: proposalDetails(result, details),
           async recheck() {
             if (!current()) return false;
             const next = await simulateProposal(wallet.address, draft);
