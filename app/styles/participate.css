@@ -31,7 +31,7 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
   --warning: #995000;
   --success: #187345;
   --failure: #b3261e;
-  --subhead-tracking: -.014em;
+  --subhead-tracking: normal;
   --display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
   font-size: 1rem;
   line-height: 1.5;
@@ -56,8 +56,6 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
 .stage section { width: 100%; min-width: 0 }
 .stage h1, #wallet-title, #tx-dialog h2 {
   font: 600 clamp(2rem, 4vw, 2.625rem)/1.12 var(--display);
-  /* Tighten display sizes gently, keeping smaller headings open. */
-  letter-spacing: clamp(-.033em, calc(.9px - .05em), -.018em);
   font-kerning: normal;
   font-optical-sizing: auto;
   margin: 0;
@@ -142,7 +140,6 @@ summary:focus-visible { outline-offset: 4px }
   gap: .375em;
   color: inherit;
   font: 500 clamp(1.25rem, 2vw, 1.5rem)/1.35 var(--display);
-  letter-spacing: -.018em;
 }
 .work button > svg { height: .75em; width: .75em; stroke-width: 1.75; flex-shrink: 0 }
 .work #retry svg { height: 1em; width: 1em; stroke-width: 1.5 }
