@@ -13,7 +13,7 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
 #tx-activity a, #tx-hash a, #pairing a, #pool-fields .pool-jump, .pool-suggest,
 .pool-direct, #reviewed-votes button, #active-nominations button { border-radius: .625rem }
 :where(footer, #participation, dialog) :is(button, a, summary, code):focus-visible {
-  outline: 2px solid #181b20;
+  outline: 2px solid var(--accent, #181b20);
   outline-offset: 2px;
 }
 @media (max-width: 360px) {
@@ -24,7 +24,14 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
   --quiet: #626973;
   --body: #434954;
   --ink: #181b20;
-  --warning: #895112;
+  --accent: #0066cc;
+  --accent-hover: #005bb8;
+  --surface: #f2f2f4;
+  --surface-hover: #e8e8ed;
+  --warning: #995000;
+  --success: #187345;
+  --failure: #b3261e;
+  --subhead-tracking: -.014em;
   --display: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
   font-size: 1rem;
   line-height: 1.5;
@@ -49,7 +56,10 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
 .stage section { width: 100%; min-width: 0 }
 .stage h1, #wallet-title, #tx-dialog h2 {
   font: 600 clamp(2rem, 4vw, 2.625rem)/1.12 var(--display);
-  letter-spacing: -.025em;
+  /* Tighten display sizes gently, keeping smaller headings open. */
+  letter-spacing: clamp(-.033em, calc(.9px - .05em), -.018em);
+  font-kerning: normal;
+  font-optical-sizing: auto;
   margin: 0;
   text-wrap: balance;
 }
@@ -69,6 +79,28 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
 }
 .stage .caption { margin: .5rem auto 0; color: var(--quiet); font-size: .875rem }
 .stage button, .review-controls button, #wallet-dialog button { font-size: 1rem }
+:is(#participation, #wallet-dialog, #tx-dialog) :is(button, a, summary) {
+  -webkit-tap-highlight-color: rgb(0 102 204 / 10%);
+}
+:is(#maintenance-refresh, #pool-refresh, #vote-refresh, #proposal-refresh,
+    #holder-retry, #retry, #tx-recheck, #draft-check, #safe, #copy-account):enabled {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  :is(#maintenance-refresh, #pool-refresh, #vote-refresh, #proposal-refresh,
+      #holder-retry, #retry, #tx-recheck, #draft-check, #safe, #copy-account):enabled:hover {
+    background: var(--surface-hover);
+  }
+  :is(.review-controls, #wallet-dialog) button:enabled:not(.primary):hover {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#participation, #wallet-dialog, #tx-dialog) :is(button, a) {
+    transition: color .14s ease, background-color .14s ease;
+  }
+}
 .review-controls {
   display: flex;
   justify-content: center;
@@ -78,20 +110,20 @@ summary, #tx-data, #tx-open, #tx-list button, #tx-refresh, #wallet:not(.connect)
   gap: .5rem 1rem;
 }
 .primary, #wallet.connect {
-  background: #101113;
+  background: var(--accent);
   color: white;
   border-radius: 2rem;
   padding-inline: 1.5rem;
   min-height: 46px;
   justify-content: center;
 }
-.primary:is(:hover,:focus-visible), #wallet.connect:is(:hover,:focus-visible) { background: #343940; color: white }
-.primary:focus-visible, #wallet.connect:focus-visible { outline: 2px solid #181b20; outline-offset: 3px }
+.primary:is(:hover,:focus-visible), #wallet.connect:is(:hover,:focus-visible) { background: var(--accent-hover); color: white }
+.primary:focus-visible, #wallet.connect:focus-visible { outline: 2px solid var(--accent, #181b20); outline-offset: 3px }
 .primary:disabled, #maintenance-review:disabled {
   cursor: default; background: #eceef1; color: #575e68;
 }
 #participation button[aria-busy=true] { cursor: progress }
-.review-controls button:not(.primary):enabled:hover, summary:hover { text-decoration: underline; text-underline-offset: .25em }
+summary:hover { color: var(--ink) }
 summary {
   display: list-item; width: fit-content; min-height: 44px;
   font-size: .875rem; font-weight: 400; line-height: 1.5;
@@ -114,8 +146,9 @@ summary:focus-visible { outline-offset: 4px }
 }
 .work button > svg { height: .75em; width: .75em; stroke-width: 1.75; flex-shrink: 0 }
 .work #retry svg { height: 1em; width: 1em; stroke-width: 1.5 }
+.work button:enabled:not(#retry) > svg { color: var(--accent) }
 @media (hover: hover) {
-  .work button:enabled:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em }
+  .work button:enabled:not(#retry):hover > svg { color: var(--accent-hover) }
 }
 .work :is(#wallet-retry, #vote-retry, #proposal-retry, #nomination-retry) {
   display: flex; margin: .5rem auto; font-size: .875rem; color: var(--warning);
@@ -133,7 +166,7 @@ summary:focus-visible { outline-offset: 4px }
 #effects article + article { margin-top: 1.5rem }
 #effects h2 {
   font: 600 1.25rem/1.25 var(--display);
-  letter-spacing: -.018em;
+  letter-spacing: var(--subhead-tracking);
   margin: 0;
 }
 #effects p {
@@ -171,7 +204,7 @@ summary:focus-visible { outline-offset: 4px }
   cursor: pointer;
 }
 :is(#effects, #tx-resolution) input[type=checkbox]:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 @media (forced-colors: none) {
@@ -200,7 +233,6 @@ summary:focus-visible { outline-offset: 4px }
 #effects article:has(input) p { padding-right: 2rem }
 #technical { margin-top: .5rem; color: var(--quiet); font-size: .875rem }
 #technical > summary, #draft-review summary { margin-inline: auto }
-#maintenance-refresh { color: var(--quiet) }
 #calls { text-wrap: pretty }
 #calls > div { margin-top: .75rem }
 #calls code {
@@ -238,8 +270,8 @@ summary:focus-visible { outline-offset: 4px }
   text-decoration: none;
   text-wrap: balance;
 }
-#replay:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
-#replay:focus-visible { color: var(--ink) }
+#replay:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+#replay:focus-visible { color: var(--accent) }
 #wallet-controls { display: inline-flex; align-items: center; position: relative }
 #wallet:not(.connect) { padding-right: 0 }
 #wallet span::after { content: ' ·' }
@@ -250,7 +282,7 @@ summary:focus-visible { outline-offset: 4px }
   right: 0;
   bottom: 100%;
   background: white;
-  color: #276247;
+  color: var(--success);
   font-size: 13px;
   pointer-events: none;
 }
@@ -265,7 +297,6 @@ summary:focus-visible { outline-offset: 4px }
 #wallet-dialog #wallet-mode { margin: .5rem 0 0; font-size: .875rem; color: var(--quiet) }
 #wallet-options { display: grid; justify-items: center; gap: .5rem }
 #wallet-options, #wallet-info, #pairing { margin-top: 1.5rem }
-#wallet-dialog button:not(.primary):enabled:hover { text-decoration: underline; text-underline-offset: .25em }
 #wallet-dialog #account {
   color: #181b20;
   overflow-wrap: anywhere;
@@ -275,13 +306,11 @@ summary:focus-visible { outline-offset: 4px }
 #wallet-dialog #copy-account {
   font-size: 14px;
   margin-bottom: .6rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
-#wallet-dialog #copy-help:not(:empty) { margin-bottom: 1rem; color: #895112; font-size: 14px }
-#wallet-dialog #wallet-message:not(:empty) { margin-top: 1.2rem; color: #895112 }
+#wallet-dialog #copy-help:not(:empty) { margin-bottom: 1rem; color: var(--warning); font-size: 14px }
+#wallet-dialog #wallet-message:not(:empty) { margin-top: 1.2rem; color: var(--warning) }
 #wallet-dialog #pairing p { margin-top: 1rem }
-#pairing a { color: #181b20; text-underline-offset: 3px; font-weight: 500 }
+#pairing a { color: var(--accent); text-underline-offset: 3px; font-weight: 500 }
 #forget { margin-top: 1rem }
 #close-wallet { margin-top: 1.6rem }
 #wallet-dialog button:disabled { cursor: progress; opacity: .6 }
@@ -317,7 +346,7 @@ summary:focus-visible { outline-offset: 4px }
 #tx-dialog .network { padding: 0; color: var(--quiet); margin: 0 0 .5rem }
 #tx-title:focus { outline: none }
 #tx-description { margin-top: 1.5rem }
-#tx-description h3 { font-size: 1.125rem; margin: 1rem 0 0; font-weight: 600; line-height: 1.3; letter-spacing: -.015em }
+#tx-description h3 { font-size: 1.125rem; margin: 1rem 0 0; font-weight: 600; line-height: 1.3; letter-spacing: var(--subhead-tracking) }
 #tx-dialog .target { font-size: .875rem; color: var(--quiet); margin-top: .25rem }
 #tx-dialog dl { margin: 0; font-size: .875rem }
 #tx-dialog dt { color: var(--quiet) }
@@ -335,7 +364,7 @@ summary:focus-visible { outline-offset: 4px }
 #tx-dialog #tx-notice, #tx-dialog #tx-hash { font-size: .875rem }
 #tx-hash span { display: block; color: var(--quiet); user-select: all }
 #tx-dialog #tx-status { margin-top: 1rem; font-weight: 500 }
-#tx-dialog .note, #tx-dialog #tx-status.problem { color: var(--warning) }
+#tx-dialog .note { color: var(--warning) }
 #tx-dialog.completed { text-align: center }
 #tx-dialog.completed .network { display: none }
 #tx-dialog.completed #tx-status { text-wrap: balance }
@@ -359,12 +388,14 @@ summary:focus-visible { outline-offset: 4px }
   border-width: 1px 1px 0 0; transform: rotate(45deg); flex-shrink: 0;
 }
 #tx-summary { overflow-wrap: anywhere; text-wrap: balance }
-#tx-open.problem { color: #895112 }
-#tx-open.included, #tx-dialog #tx-status.included { color: #276247 }
-#tx-open:is(:hover, :focus-visible), #tx-activity a, #tx-hash a, #tx-list button {
+/* Keep unknown receipts distinct from a confirmed revert. */
+#tx-open:is(.problem,.pending), #tx-dialog #tx-status:is(.problem,.pending) { color: var(--warning) }
+#tx-open.included, #tx-dialog #tx-status.included { color: var(--success) }
+#tx-open.failed, #tx-dialog #tx-status.failed { color: var(--failure) }
+#tx-activity a, #tx-hash a {
   text-decoration: underline; text-underline-offset: .2rem;
 }
-#tx-activity a, #tx-hash a { color: #434954; font-size: 14px; padding-block: .7rem }
+#tx-activity a, #tx-hash a { color: var(--accent); font-size: 14px; padding-block: .7rem }
 #tx-activity a { white-space: nowrap }
 #tx-hash a { display: inline-block; padding-block: .25rem }
 #tx-list button { display: block; padding-inline: 0; text-align: left; font-size: 14px }
@@ -372,7 +403,7 @@ summary:focus-visible { outline-offset: 4px }
 #tx-resolution { font-size: 14px; color: #434954; margin-top: 1rem }
 #tx-resolution label { display: flex; gap: .6rem; align-items: flex-start }
 #tx-resolution input { accent-color: #181b20; flex: 0 0 auto; width: 17px; height: 17px; margin: .15rem 0 0 }
-#tx-refresh { padding: .35rem 0; color: #181b20; text-decoration: underline; text-underline-offset: .2rem }
+#tx-refresh { padding: .35rem 0; color: var(--ink) }
 #tx-refresh:disabled { color: #757b85; text-decoration: none; cursor: default }
 #tx-dismiss { padding: 0; width: 44px; flex-shrink: 0; justify-content: center }
 #tx-dismiss svg { width: 16px; height: 16px }
@@ -393,6 +424,7 @@ summary:focus-visible { outline-offset: 4px }
   .review-controls { gap: .5rem }
   .review-controls button:not(.primary) { padding-inline: .5rem }
   #detail .review-controls button { font-size: .875rem }
+  #detail #maintenance-refresh { padding-inline: .875rem }
   #detail #maintenance-review, #tx-dialog .primary { padding-inline: 1rem }
   #tx-activity { gap: .5rem }
 }
@@ -407,7 +439,6 @@ summary:focus-visible { outline-offset: 4px }
   #tx-dialog #tx-route { column-gap: .5rem; letter-spacing: -.015em }
   #wallet.connect { padding-inline: .75rem }
   #detail .review-controls { column-gap: .25rem }
-  #detail .review-controls button:not(.primary) { padding-inline: .25rem }
   #maintenance-review:not([hidden]) { order: -1; margin-inline: 25% }
   #maintenance-review { white-space: nowrap }
   #tx-dialog .review-controls { column-gap: .25rem }

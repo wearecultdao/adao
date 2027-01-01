@@ -12,7 +12,7 @@
 }
 #pool-status { color: var(--warning) }
 #pool-status:empty, #pool-form .pool-note:empty, #pool-menu:empty, #pool-position-actions:empty { display: none }
-#pool-view button:not(.primary):hover { text-decoration: underline; text-underline-offset: .25em }
+#pool-menu button:hover { text-decoration: underline; text-underline-offset: .25em }
 #pool-menu {
   margin: .5rem auto 1.5rem;
   display: flex;
@@ -37,7 +37,7 @@
   justify-content: space-between;
   gap: 0 .5rem;
   font: 600 1.25rem/1.25 var(--display);
-  letter-spacing: -.015em;
+  letter-spacing: var(--subhead-tracking);
   color: var(--ink);
   margin: 0 0 1rem;
 }
@@ -87,7 +87,14 @@
 #pool-overview .pool-width { margin-top: .25rem }
 #pool-overview .pool-usd { color: #343940 }
 #pool-position-actions { margin: 1.25rem auto 0; max-width: 42rem }
-#pool-position-actions button { color: var(--ink); text-decoration: underline; text-underline-offset: .25em }
+#pool-position-actions button:enabled {
+  background: var(--accent);
+  color: white;
+  padding-inline: 1.25rem;
+  margin-top: .75rem;
+  border-radius: 2rem;
+}
+#pool-position-actions button:enabled:hover { background: var(--accent-hover) }
 #pool-form { text-align: left; margin-top: 1.5rem }
 #pool-presets { grid-column: 1 / -1 }
 #pool-ranges > .pool-setting, #pool-presets, #pool-trigger, #pool-automation {
@@ -121,8 +128,8 @@
 #pool-form .pool-range-entry .pool-rail input { height: 44px }
 @media (forced-colors: none) {
   #pool-form input[type=range]:focus-visible { outline: none }
-  #pool-form input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px white, 0 0 0 5px var(--body) }
-  #pool-form input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px white, 0 0 0 5px var(--body) }
+  #pool-form input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px white, 0 0 0 5px var(--accent) }
+  #pool-form input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px white, 0 0 0 5px var(--accent) }
 }
 .pool-subgroup { border-top: 1px solid #e8eaed; margin-top: .5rem }
 .pool-subgroup > summary { font-size: 1rem; width: 100%; color: #343940 }
@@ -153,8 +160,13 @@
 .pool-setting + .pool-setting, .pool-setting .pool-field-pair + .pool-field-pair { margin-top: 1rem }
 
 #pool-form .pool-suggest, #pool-form .pool-direct {
-  font-size: .875rem; color: #303740; padding-inline: 0; text-decoration: underline; text-underline-offset: .25em;
+  font-size: .875rem;
+  color: var(--ink);
+  background: var(--surface);
+  padding-inline: 1rem;
+  border-radius: 2rem;
 }
+#pool-form :is(.pool-suggest, .pool-direct):enabled:hover { background: var(--surface-hover) }
 #pool-form .pool-direct:disabled { color: var(--quiet); cursor: default; text-decoration: none }
 .pool-change { display: flex; align-items: center; gap: .6rem; justify-content: space-between; padding: .55rem 0 }
 .pool-change + .pool-change { border-top: 1px solid #e8eaed }
@@ -183,7 +195,7 @@
   border-bottom: 1px solid #b4b8bf;
 }
 #pool-form select { cursor: pointer }
-#pool-form :is(select,input):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+#pool-form :is(select,input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
 .pool-field-pair {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));

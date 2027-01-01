@@ -39,7 +39,7 @@
 .amount-row:has(#amount:focus-visible) {
   border-bottom-color: transparent;
   border-radius: .5rem;
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .amount-row:has([aria-invalid=true]) { color: var(--warning) }
@@ -58,7 +58,14 @@
   flex: 1;
   min-width: 0;
 }
-#max { color: var(--ink); padding-inline: .5rem }
+#max {
+  padding-inline: .75rem;
+  font-size: .875rem;
+  border-block: 6px solid transparent;
+  background-clip: padding-box;
+}
+#max:enabled { color: var(--ink); background-color: var(--surface) }
+#max:enabled:hover { background-color: var(--surface-hover) }
 #holder-balance {
   text-align: left;
   max-width: none;
@@ -79,7 +86,7 @@
 #holder-form .review-controls { margin-top: 1.5rem; gap: .5rem }
 #holder-run { scroll-margin-bottom: calc(var(--tools-height, 7rem) + 3rem) }
 #staking .holder-footer { margin-top: .5rem }
-#staking button:hover:not(.primary, [aria-pressed=true]) { text-decoration: underline; text-underline-offset: .25rem }
+#holder-actions button:hover:not([aria-pressed=true]) { text-decoration: underline; text-underline-offset: .25rem }
 @media (max-width: 22.5rem) {
   #holder-actions { margin-block: 1rem }
   #holder-actions button, #holder-run:not(.primary) { padding-inline: .5rem }

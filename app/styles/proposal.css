@@ -16,7 +16,7 @@
 #active-nominations h2, #draft-review h2 {
   font: 600 1.25rem/1.25 var(--display);
   margin: 0 0 .5rem;
-  letter-spacing: -.018em;
+  letter-spacing: var(--subhead-tracking);
   text-wrap: balance;
 }
 #active-nominations p, #cancel-nominations p {
@@ -29,7 +29,7 @@
 #active-nominations p { max-width: none }
 #cancel-nominations p { margin-top: 1rem }
 #active-nominations button { padding-inline: 0; font-size: 1rem; color: var(--warning) }
-#active-nominations button:hover { text-decoration: underline; text-underline-offset: .25em }
+#active-nominations button:hover { color: var(--ink) }
 #active-nomination-retry { color: var(--warning); margin-top: 1rem }
 #proposal-form { margin-top: 2rem; text-align: left; overflow-wrap: anywhere }
 #proposal-form label { display: block; margin: 1.5rem 0 0; color: var(--body); font-size: .875rem }
@@ -55,7 +55,7 @@
 #proposal-form :is(input, textarea, select):focus-visible {
   border-color: transparent;
   border-radius: .5rem;
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 #draft-context {

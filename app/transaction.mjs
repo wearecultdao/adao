@@ -64,14 +64,20 @@ function summary(item) {
   return item.phase + ' · ' + title;
 }
 
+function styleStatus(node, item) {
+  node.classList.toggle('problem', !!item?.problem);
+  node.classList.toggle('included', item?.phase === 'Included');
+  node.classList.toggle('failed', item?.phase === 'Failed');
+  node.classList.toggle('pending', item?.phase === 'Pending');
+}
+
 function updateActivity() {
   const items = activity.filter(currentAccount);
   const first = items[0];
   el('activity').hidden = !first;
   const text = first ? summary(first) : '';
   if (el('summary').textContent !== text) el('summary').textContent = text;
-  el('open').classList.toggle('problem', !!first?.problem);
-  el('open').classList.toggle('included', first?.phase === 'Included');
+  styleStatus(el('open'), first);
   const link = el('explorer'), url = explorer(first);
   link.hidden = !url;
   if (url) link.href = url;
@@ -113,8 +119,7 @@ function renderStatus(item) {
   el('route').hidden = !item.tx || (!!item.sent && !item.direct && !item.approval);
   const status = el('status');
   if (status.textContent !== item.text) status.textContent = item.text;
-  status.classList.toggle('problem', !!item.problem);
-  status.classList.toggle('included', item.phase === 'Included');
+  styleStatus(status, item);
   const hash = el('hash'), url = explorer(item);
   if (url) {
     if (hash.firstElementChild?.href !== url) {
