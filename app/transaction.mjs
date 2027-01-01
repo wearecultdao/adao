@@ -35,7 +35,8 @@ const outstanding = new Map();
 // Keep the reviewed payload and progress in this tab only. No wallet history
 // is written to storage, and no pending request is automatically resubmitted.
 const activity = [];
-const pollLimit = 36;
+const receiptIntervalMs = 13_000;
+const pollLimit = Math.ceil(180_000 / receiptIntervalMs);
 let view, requesting;
 
 function allowed(wallet) {
@@ -250,6 +251,14 @@ function finish(item, phase, text, problem = false) {
   status(item, text, problem);
 }
 
+// Wait a full interval even for the first read after the wallet returns a hash.
+function waitForReceipt(item, unavailable = false) {
+  item.phase = unavailable ? 'Receipt unavailable' : 'Pending';
+  status(item, unavailable ? 'We couldn’t verify the receipt. We’ll check again automatically.'
+    : 'Pending on Ethereum. Waiting for the receipt…', unavailable);
+  item.timer = setTimeout(() => checkReceipt(item), receiptIntervalMs);
+}
+
 // Automatic and manual checks use the same receipt verifier. In particular,
 // a Safe queue reference is never an Ethereum hash for this purpose.
 async function checkReceipt(item) {
@@ -275,12 +284,7 @@ async function checkReceipt(item) {
   } else if (++item.checks >= pollLimit) {
     item.phase = 'Unknown';
     status(item, 'Inclusion is still unknown. Check MetaMask or look for the receipt again.', true);
-  } else {
-    item.phase = result ? 'Pending' : 'Receipt unavailable';
-    status(item, result ? 'Pending on Ethereum. Waiting for the receipt…'
-      : 'We couldn’t verify the receipt. We’ll check again automatically.', !result);
-    item.timer = setTimeout(() => checkReceipt(item), 5000);
-  }
+  } else waitForReceipt(item, !result);
 }
 el('recheck').onclick = () => {
   if (view && dialog.open && currentAccount(view)) void checkReceipt(view);
@@ -390,11 +394,7 @@ async function send(item) {
     if (wallet.name === 'Safe') {
       item.phase = 'Check Safe';
       status(item, 'Check the Safe queue for signatures and execution. No Ethereum receipt yet.');
-    } else {
-      item.phase = 'Submitted';
-      status(item, 'Submitted. Waiting for inclusion on Ethereum…');
-      void checkReceipt(item);
-    }
+    } else waitForReceipt(item);
   } catch (error) {
     if (!item.sent) {
       status(item, 'We couldn’t confirm the latest details. Nothing was sent. Close and check again.', true);

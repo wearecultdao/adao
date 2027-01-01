@@ -188,6 +188,7 @@ function rangeReadout(parent, exact, field, levels, centered = false) {
   // One compact readout stays with the slider. Conversions and exact
   // values remain synchronized in the same disclosure as the tick inputs.
   const title = element('span',levels.unit);
+  if (!centered) title.className = 'pool-spot';
   const width = element('span');
   const line = element('div',null,'pool-range-line');
   line.append(title,width);
@@ -333,6 +334,14 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
     const low = makeSlider(hi.name, 'Minimum price in ' + levels.unit, step);
     const high = makeSlider(lo.name, 'Maximum price in ' + levels.unit, step);
     const report = rangeReadout(entry,exact,left,levels);
+    const spotLabel = entry.querySelector('.pool-spot');
+    let spot = levels;
+    function markPrice(next) {
+      spot = next;
+      spotLabel.textContent = 'Now ' + formatLevel(spot.current) + ' ' + spot.unit;
+      const fraction = (-spot.spotTick - +low.min) / (+low.max - +low.min);
+      current.style.left = Math.max(0,Math.min(100,fraction*100)) + '%';
+    }
     function show() {
       renderMin();
       renderMax();
@@ -347,7 +356,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
       const percent = n => Math.max(0, Math.min(100, (n - +low.min) * 100 / (+low.max - +low.min)));
       bar.style.left = percent(a) + '%';
       bar.style.right = (100 - percent(b)) + '%';
-      current.style.left = percent(-s.currentTick) + '%';
+      markPrice(spot);
     }
     function viewport(min, max) {
       for (const item of scale) {
@@ -360,7 +369,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
       // Give all strategy ranges the same market marker and zoom, just as
       // in the WIP. Recalculate on direct price entry, never during a drag.
       const points = scale.flatMap(({lo,hi}) => [lo,hi]).filter(i => i.validity.valid).map(i => -i.valueAsNumber);
-      const lower = Math.min(-s.currentTick,...points), upper = Math.max(-s.currentTick,...points);
+      const lower = Math.min(-spot.spotTick,...points), upper = Math.max(-spot.spotTick,...points);
       const buffer = Math.max(step * 8, (upper - lower)/2);
       viewport(lower-buffer,upper+buffer);
     }
@@ -375,7 +384,7 @@ function rangeControl(parent, info, fields, trigger, scale = []) {
           (+high.max - +high.value <= step && +high.max < limit)) rescale();
     });
     bounds.after(rail);
-    scale.push({lo,hi,low,high,show});
+    scale.push({lo,hi,low,high,show,markPrice,rescale});
     rescale();
   } else {
     parent.prepend(element('p','Price units unavailable. Use exact ticks.','pool-note'));

@@ -308,6 +308,11 @@ export function buildEditor(info, { edit, requestAction, walletName }, resume) {
   for (const section of [ranges,automation]) section.addEventListener('focusin', event => keepVisible(event.target));
   fields.oninput = event => { update(); keepVisible(event.target); };
   update(false);
-  return { snapshot: () => ({identity, open:[...fields.querySelectorAll('details[open]')].map(box => box.id),
+  function markPrice(levels) {
+    for (const range of rangeScale) range.markPrice(levels);
+    const slider = rangeScale[0]?.low;
+    if (slider && (-levels.spotTick < +slider.min || -levels.spotTick > +slider.max)) rangeScale[0].rescale();
+  }
+  return { markPrice, snapshot: () => ({identity, open:[...fields.querySelectorAll('details[open]')].map(box => box.id),
     drafts:drafts.map(({key, baseline, values, explicit}) => ({key, baseline, values, explicit}))}) };
 }

@@ -2,10 +2,9 @@ import { buildEditor } from './trustee-editor.mjs';
 import { connectedWallet } from './wallet.mjs';
 import { formatCult } from '../lib/vault.mjs';
 import { trusteeAccess } from '../lib/trustee-access.mjs';
-import { poolSettings, simulatePool } from '../lib/trustee.mjs';
+import { poolSettings, readMarket, simulatePool } from '../lib/trustee.mjs';
 import { reviewTransaction } from './transaction.mjs';
 import { priceLevels, ticks, formatLevel } from './price-levels.mjs';
-import { targetRange } from '../lib/trustee-rules.mjs';
 import { launch } from '../lib/deployment.mjs';
 import { feePreview, positionValue } from '../lib/trustee-fees.mjs';
 import { modes, duration, describeAction, element } from './trustee-fields.mjs';
@@ -43,7 +42,7 @@ function positionHighlights(info) {
   principal.id = 'pool-value';
   principal.append(element('span','Position value'),element('strong',value?.usd ?? (value ? 'USD unavailable' : 'Unavailable')));
   if (value) principal.append(element('small',value.tokens));
-  group.append(identity,principal,box);
+  group.append(principal,box,identity);
   if (!fees.rows) {
     box.textContent = fees.label;
     return group;
@@ -71,6 +70,9 @@ function overview(info) {
   const levels = priceLevels(info);
   const region = el('pool-overview');
   const range = !!s.position;
+  // Only a real position or an enabled one-use instruction has bounds to show.
+  const showRange = range || s.manualRangeEnabled;
+  const rangeLabel = range ? 'Current range' : 'Range preview';
   const inside = range && s.currentTick >= s.lower && s.currentTick < s.upper;
   const position = range ? (inside ? 'In range' : 'Out of range') :
     s.canRebalance ? 'Ready to open' : s.hasIncoming ? 'No open position' : 'Waiting for funds';
@@ -82,27 +84,28 @@ function overview(info) {
   region.replaceChildren(market,positionHighlights(info));
   let conversions;
   if (levels) {
-    const {current, unit, base, at, dollars} = levels;
+    const {current, spotTick, unit, base, at, dollars} = levels;
     const usd = dollars(current);
     const quote = element('p',null,'pool-quote');
     quote.append(element('strong',formatLevel(current) + ' ' + unit),
       element('span',usd ? '≈ ' + usd + ' per ' + base : 'USD unavailable'));
     market.append(quote);
-    const {lower,upper} = range ? s : targetRange(s);
-    if (lower >= -887272 && upper <= 887272 && upper > lower) {
+    const lower = range ? s.lower : s.manualLowerTick;
+    const upper = range ? s.upper : s.manualUpperTick;
+    if (showRange && lower >= -887272 && upper <= 887272 && upper > lower) {
       const bar = element('div', null, 'pool-rail current');
       const padding = (upper - lower) / 16;
-      const start = Math.min(lower,s.currentTick) - padding, end = Math.max(upper,s.currentTick) + padding;
+      const start = Math.min(lower,spotTick) - padding, end = Math.max(upper,spotTick) + padding;
       const offset = tick => (end - tick) * 100 / (end - start);
       const line = element('span', null, 'pool-span');
       line.style.left = offset(upper) + '%';
       line.style.right = (100 - offset(lower)) + '%';
       const marker = element('span', null, 'pool-marker');
-      marker.style.left = offset(s.currentTick) + '%';
+      marker.style.left = offset(spotTick) + '%';
       bar.setAttribute('aria-hidden', 'true');
       bar.append(line,marker);
       const bounds = element('div',null,'pool-bounds');
-      bounds.append(element('span',formatLevel(at(upper))),element('span',range ? 'Current range' : 'Range preview'),
+      bounds.append(element('span',formatLevel(at(upper))),element('span',rangeLabel),
         element('span',formatLevel(at(lower))));
       market.append(bar,bounds);
       if (usd) market.append(element('p',levels.usdRange(lower,upper),'pool-usd'));
@@ -126,7 +129,7 @@ function overview(info) {
     const grid = Math.floor(s.currentTick / s.tickSpacing) * s.tickSpacing;
     detail('Spot price', formatLevel(levels.current) + ' ' + levels.unit);
     if (conversions) {
-      detail((range ? 'Current range' : 'Range preview') + ' · ' + levels.quote + ' per ' + levels.base, conversions.inverse);
+      detail(rangeLabel + ' · ' + levels.quote + ' per ' + levels.base, conversions.inverse);
       detail(range ? 'Current width' : 'Preview width', conversions.width);
     }
     if (grid >= -887272) detail('Price at aligned tick ' + grid, formatLevel(levels.at(grid)) + ' ' + levels.unit);
@@ -160,7 +163,7 @@ function overview(info) {
 }
 
 export function setupTrustees({ focusOn, onExit, onChange }) {
-  let info, owner, settingsEditor, busy, checked = 0, revision = 0, accessRevision = 0;
+  let info, owner, settingsEditor, busy, checked = 0, revision = 0, accessRevision = 0, displayBlock = 0;
   function idle() {
     if (!busy) return;
     busy.control.disabled = false;
@@ -228,7 +231,9 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
     const token = ++accessRevision;
     checked = Date.now();
     try {
-      const access = await trusteeAccess(wallet.address);
+      const before = !view.hidden && !busy && info;
+      const access = await trusteeAccess(wallet.address, undefined,
+        before ? ctx => readMarket(ctx, before.selected) : undefined);
       if (token !== accessRevision || !allowed(wallet)) return;
       owner = wallet;
       link.hidden = !access.pools.length;
@@ -240,13 +245,31 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
         discard();
         showAccess(access);
         status.textContent = 'Your pool responsibilities changed. Select a pool.';
-      } else showAccess(access, current.pool);
+      } else {
+        showAccess(access, current.pool);
+        const { quote, block } = access;
+        if (!before || before !== info || busy || block < displayBlock || !quote) return;
+        if (current.code !== info.selected.code || current.listed !== info.selected.listed ||
+            ['position','liquidity','lower','upper','manualRangeEnabled','manualLowerTick','manualUpperTick']
+              .some(key => quote.settings[key] !== info.settings[key])) {
+          status.textContent = 'The pool changed. Check again.';
+          return;
+        }
+        const levels = priceLevels(quote);
+        if (!levels || editor.querySelector('.pool-rail:active')) return;
+        // Leave the instruction snapshot, unsaved values, focus and drag scale intact.
+        displayBlock = block;
+        const settings = {...info.settings, currentTick:quote.settings.currentTick, manualReady:quote.settings.manualReady};
+        overview({...info, block, settings, prices:quote.prices, fees:quote.fees});
+        settingsEditor.markPrice(levels);
+      }
     } catch {
       if (token === accessRevision && allowed(wallet)) lostAccess();
     }
   }
   function render(data, resume) {
     info = data;
+    displayBlock = data.block;
     status.textContent = '';
     showAccess(data, data.selected.pool);
     overview(data);

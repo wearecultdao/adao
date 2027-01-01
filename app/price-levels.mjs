@@ -20,6 +20,8 @@ export function priceLevels(info) {
   const scale = 10 ** (decimals1 - decimals0);
   const at = tick => scale / 1.0001 ** tick;
   const current = valid(spot) ? 1 / spot : at(info.settings.currentTick);
+  // Draw the actual price between ticks. Trading decisions still use the contract tick.
+  const spotTick = valid(spot) ? (Math.log(scale) - Math.log(current)) / logBase : info.settings.currentTick;
   function toTick(value, step) {
     if (!valid(value) || !Number.isSafeInteger(step) || step < 1) return NaN;
     const tick = Math.round((Math.log(scale) - Math.log(value)) / logBase / step) * step;
@@ -50,7 +52,7 @@ export function priceLevels(info) {
     const usd = withUsd && usdRange(lo,hi);
     return usd ? levels + ' (' + usd + ')' : levels;
   }
-  return { current, base, quote, unit, at, toTick, dollars, usdRange, span, range };
+  return { current, spotTick, base, quote, unit, at, toTick, dollars, usdRange, span, range };
 }
 
 export function centeredRange(value, info) {
