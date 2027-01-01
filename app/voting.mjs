@@ -3,7 +3,7 @@ import { reviewTransaction } from './transaction.mjs';
 import { governor } from '../lib/treasury.mjs';
 import { missingProof } from '../lib/rpc.mjs';
 import { communityBallots, simulateCommunityVote, rule } from '../lib/community.mjs';
-import { votingPower, wording, ruleCopy, time, categoryName, fundingSplit, moduleWarning } from '../lib/ballots.mjs';
+import { votingPower, wording, ruleCopy, time, categoryName, fundingSplit } from '../lib/ballots.mjs';
 import { decisionReview } from './governance-review.mjs';
 
 const el = id => document.getElementById(id);
@@ -189,7 +189,7 @@ export function setupVoting({ focusOn, onExit }) {
     item.append(node('summary', 'Proposal #' + b.id + ' · Set aside'), node('p', wording(b).question));
     item.append(node('p', 'You can still vote while the ballot is open.'));
     if (b.anchored) item.append(node('p', 'Yes · ' + votingPower(b.yes) + '\nNo · ' + votingPower(b.no), 'vote-tally'));
-    const undo = node('button', 'Review again');
+    const undo = node('button', 'Return to ballot');
     undo.onclick = () => { done.delete(b.id); render(b); };
     item.append(undo);
     return item;
@@ -204,13 +204,18 @@ export function setupVoting({ focusOn, onExit }) {
     title.id = 'question-' + b.id;
     art.setAttribute('aria-labelledby', title.id);
     art.append(node('p', 'Proposal #' + b.id + ' · ' + timing(b), 'vote-meta'), title);
-    const effect = b.action === 5 || b.action === 6 ? copy.detail : copy.summary;
-    if (effect) art.append(node('p', effect));
+    // Show the binding fields before either vote button. The first line is
+    // already the heading. Keep any proposer-supplied copy separate.
+    const { facts, warning } = decisionReview(b);
+    const terms = facts.split('\n').slice(1);
+    if (b.action === 6) terms.push(copy.detail);
+    if (b.action === 5) terms.push('Either nomination trustee can nominate a module without holding dCULT.');
+    if (b.trustee) terms.push('Other seat, unchanged · ' + (BigInt(b.trustee.other) ? b.trustee.other : 'Vacant'));
+    for (const term of terms) art.append(node('p', term));
     if (!b.anchored && b.action !== 2) art.append(node('p', 'The first vote verifies the snapshot.', 'vote-meta'));
     if (b.description) {
       art.append(node('p', 'Proposer’s reason', 'vote-meta'), node('blockquote', b.description));
     }
-    const warning = moduleWarning(b);
     if (warning) art.append(node('p', warning, 'caution'));
     const { affirmative, denominator } = rule(b);
     const tally = [];
@@ -218,6 +223,7 @@ export function setupVoting({ focusOn, onExit }) {
     if (b.yes || b.no) tally.push('Yes · ' + votingPower(b.yes) + '   No · ' + votingPower(b.no));
     tally.push((affirmative ? 'Minimum Yes' : 'Minimum turnout') + ' · ' +
       votingPower(b.quorum) + ' (' + (100n / denominator) + '%)');
+    tally.push(ruleCopy(b), 'You can only vote once. Yes or No opens ' + owner.name + ' for confirmation.');
     art.append(node('p', tally.join('\n'), 'vote-meta'));
     const choices = node('div', null, 'vote-options');
     choices.setAttribute('role', 'group');
@@ -230,14 +236,14 @@ export function setupVoting({ focusOn, onExit }) {
       } else {
         button.className = 'set-aside';
       }
-      button.onclick = () => choose(b, choice, choices);
+      button.onclick = event => choose(b, choice, choices, event);
       choices.append(button);
     }
     art.append(choices, detailsFor(b, sharedWeight));
     return art;
   }
 
-  async function choose(b, choice, choices) {
+  async function choose(b, choice, choices, event) {
     const wallet = connectedWallet();
     if (!wallet?.mainnet || wallet !== owner || view.hidden || done.has(b.id) || !choices.isConnected) return;
     if (choice === null) {
@@ -245,6 +251,7 @@ export function setupVoting({ focusOn, onExit }) {
       render(b);
       return;
     }
+    if (!event.isTrusted || event.currentTarget.disabled) return;
     const version = ++revision;
     const current = () => revision === version && !view.hidden && choices.isConnected && connectedWallet() === wallet;
     const buttons = [...view.querySelectorAll('button:not(#vote-back)')];
@@ -267,8 +274,8 @@ export function setupVoting({ focusOn, onExit }) {
       const copy = wording(b);
       const label = choice ? copy.yes ?? 'Yes' : copy.no ?? 'No';
       const { facts, warning, details } = decisionReview(b);
-      reviewTransaction({
-        wallet, to: governor, data: result.data,
+      await reviewTransaction({
+        wallet, to: governor, data: result.data, stillCurrent: current,
         title: 'Proposal #' + b.id + ' · ' + label,
         warning, reviewDetails: details,
         description: [facts, ruleCopy(b), timing(b),
@@ -284,7 +291,7 @@ export function setupVoting({ focusOn, onExit }) {
           if (connectedWallet() !== wallet) return;
           discover();
         }
-      });
+      }, event);
     } catch (error) {
       if (!current()) return;
       status((missingProof(error) ? proofMessage : 'We couldn’t verify this vote.') + ' Nothing was sent.', true);

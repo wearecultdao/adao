@@ -36,19 +36,27 @@ export function methodLabel(method, s, info) {
   return trusteeMethods[method].label;
 }
 
+// The direct and rule-based actions share a target, decided at execution.
+export function describePosition(target, s, info, method) {
+  const levels = priceLevels(info);
+  const { lower, upper, source } = target;
+  const range = levels ? levels.range(lower,upper,true) : 'ticks ' + ticks(lower,upper);
+  const sources = { manual:'manual range', trigger:'trigger', up:levels ? 'exit below' : 'upper preset',
+    down:levels ? 'exit above' : 'lower preset', center:'centered range' };
+  return (s.position ? 'Replace position #' + s.position : 'Open a position') + ' using pool funds.' +
+    (method === 'performUpkeep' ? ' The rebalance rules apply.' :
+      method === 'executeRebalance' ? ' The pool uses your direct instruction.' : '') +
+    ' Expected range · ' + range + ' (' + sources[source] + ').' +
+    ' The pool chooses the range at execution. Both trustees and automation must then wait at least 24 hours.' +
+    (s.rebalanceTriggerEnabled ? ' This clears the trigger.' : '') +
+    (['up','down'].includes(source) ? ' Both presets clear.' : source === 'manual' ? ' The manual range turns off.' : '');
+}
+
 export function describeAction(request, s, info) {
   const levels = priceLevels(info);
   const range = (lo, hi) => levels ? levels.range(lo,hi,true) : 'ticks ' + ticks(lo,hi);
   const { method, args: [a, b, c, up], target } = request;
-  if (target) {
-    const source = { manual:'manual range', trigger:'trigger', up:levels ? 'exit below' : 'upper preset', down:levels ? 'exit above' : 'lower preset', center:'centered range' };
-    return (s.position ? 'Replace position #' + s.position : 'Open a position') + ' using pool funds. ' +
-      (method === 'performUpkeep' ? 'The rebalance rules apply.' : 'The pool uses your direct instruction.') +
-      ' Expected range · ' + range(target.lower, target.upper) + ' (' + source[target.source] + ').' +
-      ' The pool chooses the range at execution. Both trustees and automation must then wait at least 24 hours.' +
-      (s.rebalanceTriggerEnabled ? ' This clears the trigger.' : '') +
-      (['up','down'].includes(target.source) ? ' Both presets clear.' : target.source === 'manual' ? ' The manual range turns off.' : '');
-  }
+  if (target) return describePosition(target,s,info,method);
   switch (method) {
     case 'setAutomationPaused': return a ? 'Pause rule-based rebalancing.' : 'Resume rule-based rebalancing for trustees only.';
     case 'setRebalanceMode': return 'Set rule access to ' + (a === 2 ? 'public' : modes[a].toLowerCase()) + '. ' + modesHint[a];

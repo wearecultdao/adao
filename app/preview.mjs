@@ -173,12 +173,13 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     if (entry.forwarded > 0n) details.push('Treasury\n' + treasury);
     if (entry.actions) {
       for (const action of entry.actions) {
-        if (action.registration && entry.actions.length > 1) {
-          copy.push(action.recipient ? 'Recipient · ' + action.recipient : 'The recipient can’t be verified.');
-        }
-        if (!action.registration) {
-          copy.push([action.target, action.signature || 'Raw call', action.value + ' wei'].join(' · '));
-        }
+        if (action.registration && entry.actions.length === 1) continue;
+        const effect = action.registration
+          ? (action.recipient ? 'Recipient · ' + action.recipient : 'The recipient can’t be verified.')
+          : [action.target, action.signature || 'Raw call', action.value + ' wei'].join(' · ');
+        // Show unfamiliar calls before the wallet opens, without raw calldata.
+        if (entry.kind !== 'vote') append(article, 'p', effect);
+        copy.push(effect);
       }
     }
     if (trades.length > 1 && entry === trades[0]) {
@@ -224,13 +225,13 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     button.hidden = !wallet?.mainnet;
     button.disabled = !count || checking;
     button.setAttribute('aria-busy', String(checking));
-    button.textContent = checking ? 'Checking…' : count > 1 ? 'Review ' + count + ' calls' : 'Review';
+    button.textContent = checking ? 'Checking…' : count > 1 ? 'Run ' + count + ' calls' : 'Run';
     caption.textContent = !count ? 'Choose one or more actions.'
-      : count > 1 ? count + ' calls · One transaction'
+      : count > 1 ? 'One transaction. If one call fails, all changes roll back.'
       : multiple ? 'One action selected.' : '';
     if (!wallet && count) caption.textContent = count > 1
-      ? count + ' calls · One transaction\nConnect your wallet below to review.'
-      : 'Connect your wallet below to review.';
+      ? count + ' calls · One transaction\nConnect your wallet to continue.'
+      : 'Connect your wallet to continue.';
     if (wallet && !wallet.mainnet) caption.textContent = 'Select Ethereum mainnet in your wallet.';
     caption.hidden = !caption.textContent;
     calls.replaceChildren();
@@ -242,7 +243,8 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     if (calls.childElementCount) calls.prepend('Block ' + block.toLocaleString('en-US'));
   }
   const firstArticle = effects.firstElementChild;
-  button.onclick = async () => {
+  button.onclick = async event => {
+    if (!event.isTrusted) return;
     const wallet = connected();
     const choice = selected();
     if (checking || !wallet?.mainnet || !choice.length || effects.inert) return;
@@ -251,7 +253,7 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     update();
     const current = () => effects.firstElementChild === firstArticle && wallet === connected();
     try {
-      await review(choice, wallet);
+      await review(choice, wallet, event);
     } catch {
       if (current()) {
         status.hidden = false;

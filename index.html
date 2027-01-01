@@ -244,8 +244,8 @@
         </div>
         <div id="draft-review" role="status" hidden></div>
         <div class="review-controls" id="draft-submit" hidden>
-          <button class="primary" id="draft-run" type="submit">Review proposal</button>
-          <button id="draft-check" type="submit" hidden>Check compatibility</button>
+          <button class="primary" id="draft-run" type="button">Submit proposal</button>
+          <button id="draft-check" type="button" hidden>Check compatibility</button>
         </div>
       </form>
       <p role="status" id="draft-status"></p>
@@ -290,12 +290,9 @@
         </div>
         <p id="holder-balance"></p>
         <p id="holder-error" role="alert"></p>
-        <div id="holder-result" hidden>
-          <div id="holder-effects" role="status"></div>
-        </div>
+        <p id="holder-hint" hidden></p>
         <div class="review-controls">
-          <button id="holder-run" class="primary" type="submit">Preview stake</button>
-          <button id="holder-apply" class="primary" type="button" hidden>Review transaction</button>
+          <button id="holder-run" class="primary" type="button" aria-describedby="holder-hint">Stake</button>
         </div>
       </form>
       <div class="review-controls holder-footer">
@@ -315,7 +312,7 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 10H3m6-6-6 6 6 6"/></svg>
           Back
         </button>
-        <button id="maintenance-review" class="primary" aria-haspopup="dialog" hidden>Review</button>
+        <button id="maintenance-review" class="primary" aria-haspopup="dialog" hidden>Run</button>
         <button id="maintenance-refresh">Check again</button>
       </div>
       <p id="maintenance-status" role="status" hidden></p>

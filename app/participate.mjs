@@ -145,10 +145,15 @@ async function later(entries, index) {
   return forecast(entry, result?.after);
 }
 
-async function review(selection, wallet) {
+async function review(selection, wallet, event) {
   const session = preview;
-  const valid = () => session === preview && !detail.hidden && wallet === connectedWallet();
   const entries = selection.map(row => row.entry);
+  const valid = () => {
+    if (!session || session !== preview || detail.hidden || page.hidden || wallet !== connectedWallet()) return false;
+    const selected = session.selection();
+    return entries.length === selected.length && entries.every((entry, i) => entry === selected[i]);
+  };
+  if (!valid()) return;
   const multiple = entries.length > 1;
   const { tx } = maintenanceTransaction(wallet, entries);
   // Instrumented calls detect no-ops. The separate strict call verifies the
@@ -174,8 +179,8 @@ async function review(selection, wallet) {
       warning: [warning, caution && forecast].filter(Boolean).join('\n')
     };
   });
-  reviewTransaction({
-    wallet, title, description: multiple ? descriptions : descriptions[0].text, maintenance: entries,
+  return reviewTransaction({
+    wallet, title, stillCurrent: valid, description: multiple ? descriptions : descriptions[0].text, maintenance: entries,
     warning: multiple ? undefined : descriptions[0].warning,
     reviewDetails: selection.flatMap((item, i) => item.details
       ? [(multiple ? (i + 1) + '. ' + item.title + '\n' : '') + item.details] : []).join('\n\n'),
@@ -195,7 +200,7 @@ async function review(selection, wallet) {
       if (!detail.hidden) return reloadDetail();
       return refresh(true, true);
     }
-  });
+  }, event);
 }
 
 function render(previous, background = false) {

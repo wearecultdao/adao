@@ -1,6 +1,6 @@
 import { trusteeMethods, conflictsWithDraft, targetRange } from '../lib/trustee-rules.mjs';
 import { poolInstruction } from '../lib/trustee.mjs';
-import { actionFields, element, methodLabel, modes, limits, durations, duration } from './trustee-fields.mjs';
+import { actionFields, describeAction, describePosition, element, methodLabel, modes, limits, durations, duration } from './trustee-fields.mjs';
 import { priceLevels, widthLabel, formatLevel, ticks } from './price-levels.mjs';
 
 const el = id => document.getElementById('pool-' + id);
@@ -50,7 +50,27 @@ export function difference(s, method, args, info) {
   return methodLabel(method,s,info) + ' · ' + value(before) + ' → ' + value(a);
 }
 
-export function buildEditor(info, { edit, review }, resume) {
+function actionLabel({ method, args:[value] }, info) {
+  switch (method) {
+    case 'setAutomationPaused': return value ? 'Pause rules' : 'Resume trustee rules';
+    case 'setRebalanceMode': return value === 2 ? 'Allow public rebalancing' : 'Limit rules to trustees';
+    case 'setAutoCenterEnabled': return value ? 'Enable centering' : 'Disable centering';
+    case 'setBandWidthTicks': return 'Set range width';
+    case 'setManualRange': return 'Save manual range';
+    case 'setNextRangeLower':
+    case 'setNextRangeUpper': return 'Set range on exit ' +
+      ((method === 'setNextRangeLower') === !!priceLevels(info) ? 'above' : 'below');
+    case 'setRebalanceTrigger': return 'Set trigger';
+    case 'setAutomationRebalanceCooldown': return 'Set rule cooldown';
+    case 'setOutOfRangeWait': return value ? 'Set out-of-range wait' : 'Remove wait';
+    case 'setRebalanceHysteresisTicks': return 'Set boundary distance';
+    case 'setSettings': return 'Set swap limits';
+    case 'setTwapWindow': return 'Set TWAP window';
+    case 'setCompoundInterval': return 'Set fee interval';
+  }
+}
+
+export function buildEditor(info, { edit, requestAction, walletName }, resume) {
   const { selected, settings:s, methods } = info;
   const fields = el('fields'), changes = el('changes'), position = el('position-actions');
   const entries = [], guards = [], rangeScale = [];
@@ -79,17 +99,30 @@ export function buildEditor(info, { edit, review }, resume) {
     parent.append(box);
     return box;
   }
+  const savedOnly = 'This action uses the saved pool settings. Draft changes are excluded.';
   function direct(parent, method, text, args = []) {
     if (!methods.includes(method)) return;
     const blocked = () => conflictsWithDraft(s, method, drafts);
-    const control = button(text, () => {
-      if (!control.isConnected || blocked()) return;
-      review(poolInstruction(s, method, args), control,
-        drafts.length ? 'This action uses the saved pool settings. Draft changes are excluded.' : '');
+    const request = poolInstruction(s, method, args);
+    const control = button(text, event => {
+      if (!blocked()) requestAction(request, event, drafts.length ? savedOnly : '');
     }, 'pool-direct');
     control.dataset.method = method;
+    const description = parent === position ? '' : describeAction(request, s, info);
+    const details = description && note(description);
+    if (details) {
+      details.id = 'pool-description-' + method;
+      parent.append(details);
+    }
+    control.setAttribute('aria-describedby', details?.id ?? 'pool-position-terms');
     parent.append(control);
-    guards.push(() => { control.hidden = blocked(); });
+    guards.push(() => {
+      control.hidden = blocked();
+      if (details) {
+        details.hidden = control.hidden;
+        details.textContent = description + (drafts.length ? ' ' + savedOnly : '');
+      }
+    });
   }
 
   function field(parent, key, title, suggestion = false) {
@@ -119,7 +152,7 @@ export function buildEditor(info, { edit, review }, resume) {
     let explicit = !!previous?.explicit;
     let use;
     if (suggestion) {
-      use = button(key === 'setRebalanceTrigger' ? 'Use this trigger' : 'Use this range', () => { explicit = true; update(); }, 'pool-suggest');
+      use = button(key === 'setRebalanceTrigger' ? 'Draft this trigger' : 'Draft this range', () => { explicit = true; update(); }, 'pool-suggest');
       box.append(use);
     }
     function fill(raw) {
@@ -170,7 +203,9 @@ export function buildEditor(info, { edit, review }, resume) {
     changes.hidden = !drafts.length;
     changes.replaceChildren();
     if (!drafts.length) return;
-    if (drafts.length > 1) changes.append(note('Review each change separately. The others stay here as drafts.'));
+    changes.append(note('Pool ' + selected.label + ' · ' + selected.pair +
+      (drafts.some(d => d.request) ? ' · Check and sign each change in ' + walletName + '.' : '') +
+      (drafts.length > 1 ? ' The other changes stay here as drafts.' : '')));
     for (const draft of drafts) {
       const { key, request, summary, error } = draft;
       const row = element('div', null, 'pool-change');
@@ -181,10 +216,16 @@ export function buildEditor(info, { edit, review }, resume) {
       undo.setAttribute('aria-label', 'Undo ' + methodLabel(key,s,info));
       actions.append(undo);
       if (request) {
-        const check = button('Review', () => review(request, check), 'primary');
-        check.dataset.method = request.method;
-        check.setAttribute('aria-label', 'Review ' + methodLabel(key,s,info));
-        actions.append(check);
+        message.id = 'pool-change-' + key;
+        if (['setSettings','setRebalanceMode','setManualRange','setBandWidthTicks','setNextRangeLower',
+            'setNextRangeUpper','setRebalanceTrigger','setAutomationRebalanceCooldown'].includes(key) ||
+            (key === 'setOutOfRangeWait' && s.outOfRangeSince)) {
+          message.append(element('small',describeAction(request, s, info)));
+        }
+        const submit = button(actionLabel(request, info), event => requestAction(request, event), 'primary');
+        submit.dataset.method = request.method;
+        submit.setAttribute('aria-describedby', message.id);
+        actions.append(submit);
       }
       row.append(message, actions);
       changes.append(row);
@@ -192,11 +233,20 @@ export function buildEditor(info, { edit, review }, resume) {
   }
 
   // A saved manual range must be enabled separately. Make a centered fallback
-  // explicit even before the review, including the first opening.
-  const centered = targetRange(s).source === 'center';
+  // explicit before either action, including the first opening.
+  const target = targetRange(s);
+  const centered = target.source === 'center';
+  if (methods.includes('executeRebalance')) {
+    const terms = note(describePosition(target, s, info));
+    terms.id = 'pool-position-terms';
+    const warning = note(savedOnly);
+    position.append(terms, warning);
+    guards.push(() => { warning.hidden = !drafts.length; });
+  }
   direct(position, 'executeRebalance', centered ? (s.position ? 'Rebalance to center' : 'Open centered position')
     : methodLabel('executeRebalance',s,info));
   direct(position, 'performUpkeep', methodLabel('performUpkeep',s,info));
+  guards.push(() => { position.hidden = !position.querySelector('button:not([hidden])'); });
   const ranges = section(fields,'ranges','Strategy');
   const saved = s.manualLowerTick < s.manualUpperTick;
   const manual = field(ranges,'setManualRange','Manual range',!saved);

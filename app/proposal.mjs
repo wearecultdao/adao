@@ -4,9 +4,8 @@ import { reviewTransaction } from './transaction.mjs';
 import { governor } from '../lib/treasury.mjs';
 import { proposalOptions, simulateProposal, prepareProposal, checkModule, sameProposal } from '../lib/proposer.mjs';
 import { draftChoices, shareBps, zero } from './drafts.mjs';
-import { short, ruleCopy, categoryName as category, time as date } from '../lib/ballots.mjs';
+import { wording, ruleCopy, categoryName as category, time as date } from '../lib/ballots.mjs';
 import { decisionReview } from './governance-review.mjs';
-import { launch } from '../lib/deployment.mjs';
 
 const el = id => document.getElementById(id);
 const link = el('propose');
@@ -25,11 +24,12 @@ const recheck = el('proposal-refresh');
 const check = el('draft-check');
 const nominationLabel = options => options?.items.some(item => item.action === 0)
   ? 'Nominate a module' : 'Check compatibility';
+const duration = options => options.slot === 2 ? 'Voting ends ' + date(options.closesAt) + '.' : 'Open a seven-day vote.';
 
 // Do not redraw a live form (or lose focus) just because the block advanced.
 // Only compare fields used for eligibility and time-sensitive instructions.
 function formState(options) {
-  return JSON.stringify([options.nomination, options.slot, notice(options),
+  return JSON.stringify([options.nomination, options.slot, options.closesAt, notice(options),
     options.items, options.missingModules, options.items.map(item => item.nextPartialExitAt > options.timestamp)]);
 }
 
@@ -75,15 +75,13 @@ function proposalDetails({ id, draft, block }, details) {
 }
 
 export function setupProposing({ focusOn, onExit, onChange }) {
-  let revision = 0, scan = 0, options, owner, choices, checked;
+  let revision = 0, scan = 0, options, owner, choices, checked, compatibility;
   let entry = link;
-  const runLabel = () => choices?.[change.value]?.checkOnly ? 'Check compatibility' :
-    choices?.[change.value]?.item.action === 0 ? 'Review nomination' : 'Review proposal';
+  const runLabel = () => choices?.[change.value]?.item.action === 0 ? 'Submit nomination' : 'Submit proposal';
   function invalidate() {
     ++revision;
     review.replaceChildren();
     review.hidden = recheck.hidden = true;
-    run.hidden = false;
     run.disabled = check.disabled = false;
     check.textContent = 'Check compatibility';
     run.textContent = runLabel();
@@ -92,6 +90,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
   function reset() {
     ++scan;
     invalidate();
+    compatibility = undefined;
     form.reset();
     change.replaceChildren();
     view.hidden = form.hidden = retry.hidden = link.hidden = nominate.hidden = true;
@@ -99,8 +98,13 @@ export function setupProposing({ focusOn, onExit, onChange }) {
   }
   function select() {
     invalidate();
+    compatibility = undefined;
     const selection = choices[change.value];
-    check.hidden = !selection || selection.item.action !== 0 || !!selection.checkOnly;
+    // A background round change must never turn the focused read-only
+    // button into a transaction button.
+    check.hidden = selection?.item.action !== 0;
+    run.hidden = !selection || !!selection.checkOnly;
+    check.classList.toggle('primary', !!selection?.checkOnly);
     el('draft-fields').hidden = el('draft-submit').hidden = !selection;
     if (!selection) return;
     const { item, clear, checkOnly } = selection;
@@ -119,20 +123,21 @@ export function setupProposing({ focusOn, onExit, onChange }) {
     reason.value = '';
     const context = [];
     if (checkOnly) context.push(notice(options));
-    else if (custom) context.push('dCULT holders vote on registration.');
-    else if (recipient !== zero) {
-      const address = launch.includes(recipient) ? short(recipient) : recipient;
-      context.push(address + (item.listed === false ? ' · Delisted' : ''));
+    else context.push(duration(options), ruleCopy(item));
+    if (recipient && recipient !== zero) context.push('Module · ' + recipient + (item.listed === false ? ' · Delisted' : ''));
+    if (action === 0 && !checkOnly) {
+      context.push('Registration allows future funding. Check the code, custody, trustee permissions, exits and 50/50 CULT split. Interface checks can’t verify how funds move.');
     }
+    if (action === 1) context.push(wording(item).detail);
     if (trustee) {
       context.push(trustee.previous === zero ? 'This seat is vacant.' : 'Current trustee · ' + trustee.previous);
       context.push('Other seat, unchanged · ' + (trustee.other === zero ? 'Vacant' : trustee.other));
       if (action === 5 && !clear) context.push('Either trustee can nominate a module without holding dCULT.');
     }
     if (action === 6) context.push('Current wait · ' + item.currentInterval / 86400 + ' days');
-    if (minBps) context.push('Withdraw ' + minBps / 100 + '% to 10% in steps of 0.01%.');
+    if (minBps) context.push('Withdraw ' + minBps / 100 + '% to 10% in steps of 0.01%.', wording(item).summary, wording(item).detail);
     if (item.nextPartialExitAt > options.timestamp) context.push('If approved, execution must wait until ' + date(item.nextPartialExitAt) + '.');
-    if (item.exitBps === 10000) context.push('A full exit permanently retires the module.');
+    if (item.exitBps === 10000) context.push('A full exit permanently retires the module.', wording(item).detail);
     el('draft-context').textContent = context.join('\n');
   }
   function show(preserve = false) {
@@ -172,7 +177,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
     if (form.hidden) status.textContent = 'No proposals are available for this wallet right now.';
     el('proposal-mode').textContent = form.hidden ? '' : checkOnly
       ? 'This check won’t submit a nomination.'
-      : 'Your Ethereum provider can see the draft during review.';
+      : 'Submitting shares the draft with your Ethereum provider for simulation, then opens ' + owner.name + ' for confirmation.';
     if (options.missingModules.length) {
       status.textContent = 'Some module actions could not be checked.';
       recheck.hidden = false;
@@ -225,16 +230,26 @@ export function setupProposing({ focusOn, onExit, onChange }) {
     focusOn(el('proposal-title'));
   }
   change.onchange = select;
-  for (const field of [input, share, reason]) field.oninput = invalidate;
-  form.onsubmit = async event => {
+  for (const field of [input, share, reason]) field.oninput = () => {
+    if (field === input) compatibility = undefined;
+    invalidate();
+  };
+  // Enter in a field and implicit form submissions are never wallet actions.
+  form.onsubmit = event => event.preventDefault();
+  run.onclick = check.onclick = async event => {
     event.preventDefault();
+    const control = event.currentTarget;
     const wallet = connectedWallet();
-    if (!wallet?.mainnet || owner !== wallet || form.hidden || view.hidden || run.disabled || !choices[change.value]) return;
+    if (!event.isTrusted || control.disabled || control.closest('[hidden]') || !wallet?.mainnet ||
+        owner !== wallet || !choices?.[change.value] || !form.reportValidity()) return;
     invalidate();
     const version = revision;
-    const current = () => revision === version && !view.hidden && !form.hidden && connectedWallet() === wallet;
-    const { item, clear, checkOnly } = choices[change.value];
-    const draft = { ...item, description: reason.value.trim() };
+    const selection = choices[change.value];
+    const { item, clear, checkOnly } = selection;
+    const address = input.value, percentage = share.value, text = reason.value;
+    const current = () => revision === version && !control.closest('[hidden]') && connectedWallet() === wallet &&
+      choices?.[change.value] === selection && input.value === address && share.value === percentage && reason.value === text;
+    const draft = { ...item, description: text.trim() };
     if (draft.minBps) {
       draft.exitBps = shareBps(share.value, draft.minBps);
       if (!draft.exitBps) {
@@ -254,17 +269,20 @@ export function setupProposing({ focusOn, onExit, onChange }) {
         : 'Enter a nonzero trustee address or choose Remove to clear this seat.';
       return;
     }
-    if (checkOnly || (item.action === 0 && event.submitter === check)) {
+    if (control === check) {
+      if (item.action !== 0) return;
       run.disabled = check.disabled = true;
-      const control = checkOnly ? run : check;
       control.textContent = 'Checking…';
       try {
         const result = await checkModule(wallet.address, draft.recipient);
-        if (current()) showCheck(result);
+        if (current()) {
+          compatibility = result.state === 'compatible' ? result : undefined;
+          showCheck(result);
+        }
       } catch {
         if (current()) status.textContent = 'Couldn’t verify this module. Check the address and try again.';
       } finally {
-        if (current()) {
+        if (version === revision) {
           run.disabled = check.disabled = false;
           check.textContent = 'Check compatibility';
           run.textContent = runLabel();
@@ -272,26 +290,32 @@ export function setupProposing({ focusOn, onExit, onChange }) {
       }
       return;
     }
+    if (control !== run || checkOnly) return;
     const request = prepareProposal(options.items, draft);
     if (!request) {
       status.textContent = draft.action !== 0 ? 'This address can’t take that role.'
         : 'Choose an eligible, unlisted module.';
       return;
     }
+    const round = options;
     run.disabled = check.disabled = true;
     run.textContent = 'Checking…';
     try {
       const result = await simulateProposal(wallet.address, draft);
       if (!current()) return;
-      if (result.state === 'simulated' && result.data === request.data) {
+      if (result.state === 'simulated' && result.data === request.data && result.id === round.count + 1) {
+        if (compatibility && ['recipient', 'category', 'moduleCode'].some(key => compatibility[key] !== result.draft[key])) {
+          status.textContent = 'The module changed since your compatibility check. Check it again before submitting.';
+          return;
+        }
         const title = draft.action === 0 ? 'Nominate a module' : 'Propose a change';
         const { facts, warning, details } = decisionReview(result.draft);
         const description = [
-          'Open a seven-day vote.', facts, ruleCopy(result.draft),
+          duration(round), facts, ruleCopy(result.draft),
           draft.description && 'Public reason · ' + JSON.stringify(draft.description)
         ].filter(Boolean).join('\n');
-        reviewTransaction({
-          wallet, title, description, to: governor, data: result.data,
+        await reviewTransaction({
+          wallet, title, description, to: governor, data: result.data, stillCurrent: current,
           warning, reviewDetails: proposalDetails(result, details),
           async recheck() {
             if (!current()) return false;
@@ -309,7 +333,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
             }
             discover();
           }
-        });
+        }, event);
       } else {
         status.textContent = result.reason ?? 'This proposal is unavailable. Check your entries or refresh the round.';
         recheck.hidden = false;

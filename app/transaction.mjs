@@ -109,7 +109,7 @@ function canResolve(item) {
 function renderStatus(item) {
   dialog.classList.toggle('completed', !!item.done);
   el('review').hidden = !!item.done;
-  el('route').hidden = !item.tx || !!item.sent;
+  el('route').hidden = !item.tx || (!!item.sent && !item.direct && !item.approval);
   const status = el('status');
   if (status.textContent !== item.text) status.textContent = item.text;
   status.classList.toggle('problem', !!item.problem);
@@ -129,10 +129,10 @@ function renderStatus(item) {
     reference.textContent = item.hash;
     hash.replaceChildren('Safe reference', reference);
   } else hash.replaceChildren();
-  el('notice').hidden = !item.ready;
+  el('notice').hidden = !item.ready && !(item.direct && !item.sent && !item.problem);
   close.textContent = item.sent ? 'Close' : 'Back';
   close.classList.toggle('primary', !!item.done);
-  submit.hidden = submit.disabled = !item.ready;
+  submit.hidden = submit.disabled = !!item.direct || !item.ready;
   el('recheck').hidden = !canCheck(item);
   el('recheck').disabled = !!item.checking;
   el('recheck').textContent = item.checking ? 'Checking…' : 'Check again';
@@ -286,7 +286,17 @@ el('recheck').onclick = () => {
   if (view && dialog.open && currentAccount(view)) void checkReceipt(view);
 };
 
-export function reviewTransaction({ wallet, title, description, warning, reviewDetails, to, data, maintenance, recheck, onConfirmed }) {
+// A background refresh can never start a wallet request. Only a fresh
+// user click on an action button may advance past the in-page review.
+const usedClicks = new WeakSet();
+export function reviewTransaction({ wallet, title, description, warning, reviewDetails, to, data, maintenance, recheck, onConfirmed, stillCurrent }, event) {
+  const direct = event !== undefined;
+  if (direct) {
+    const button = event?.target?.closest?.('button');
+    if (!(event instanceof MouseEvent) || !event.isTrusted || event.type !== 'click' || usedClicks.has(event) ||
+        !button?.isConnected || !button.closest('#participation') || button.closest('[hidden]')) return;
+    usedClicks.add(event);
+  }
   if (document.getElementById('participation').hidden || dialog.open || !wallet || wallet !== connectedWallet()) return;
   const item = { wallet, recheck, onConfirmed };
   Object.assign(item, { title, description, warning, text: '', checks: 0 });
@@ -296,6 +306,11 @@ export function reviewTransaction({ wallet, title, description, warning, reviewD
       ? maintenanceTransaction(wallet, maintenance) : transaction(wallet, to, data);
     const safe = wallet.name === 'Safe';
     item.approval = method === 'approve';
+    if (direct) {
+      if (typeof stillCurrent !== 'function' || !stillCurrent()) throw new Error();
+      item.direct = true;
+      item.stillCurrent = stillCurrent;
+    }
     item.notice = safe
       ? 'Check the Safe queue first. Execution may need more signatures and gas.'
       : 'Check the gas fee in MetaMask.';
@@ -340,20 +355,26 @@ export function reviewTransaction({ wallet, title, description, warning, reviewD
     status(item, 'We couldn’t verify this call. Close and review it again.', true);
   }
   show(item);
+  if (direct && item.ready) return send(item);
 }
 
-submit.onclick = async event => {
-  const item = view;
-  if (!event.isTrusted || !item?.ready || requesting || !valid(item)) return;
+submit.onclick = event => {
+  if (event.isTrusted) return send(view);
+};
+
+async function send(item) {
+  if (!item?.ready || requesting || !valid(item)) return;
   item.ready = false;
   requesting = item;
-  status(item, 'Checking again on Ethereum…');
+  status(item, item.direct ? 'Checking on Ethereum…' : 'Checking again on Ethereum…');
   try {
     const { wallet, tx, recheck, keys } = item;
     await preflight(tx, recheck);
     if (!valid(item)) return;
     const hash = await requestWallet(wallet, tx, () => {
-      if (!valid(item) || keys.some(key => outstanding.has(key))) throw new Error();
+      if (!valid(item) || keys.some(key => outstanding.has(key)) ||
+          (item.stillCurrent && !item.stillCurrent())) throw new Error();
+      item.stillCurrent = undefined;
       item.sent = true;
       item.recheck = undefined;
       if (wallet.name === 'Safe') item.onConfirmed = undefined;
@@ -387,4 +408,4 @@ submit.onclick = async event => {
   } finally {
     requesting = undefined;
   }
-};
+}

@@ -250,7 +250,7 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
     status.textContent = '';
     showAccess(data, data.selected.pool);
     overview(data);
-    settingsEditor = buildEditor(data, { edit:invalidate, review }, resume);
+    settingsEditor = buildEditor(data, { edit:invalidate, requestAction, walletName:owner.name }, resume);
     editor.hidden = false;
   }
   async function load(pool, resume) {
@@ -285,9 +285,12 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
     focusOn(el('pool-title'));
     load();
   }
-  async function review(request, control, warning) {
+  async function requestAction(request, event, warning) {
+    if (!(event instanceof MouseEvent) || !event.isTrusted || event.type !== 'click') return;
+    const control = event.currentTarget;
     const wallet = connectedWallet();
-    if (!info || view.hidden || busy || control.disabled || owner !== wallet || !allowed(wallet)) return;
+    if (!info || view.hidden || busy || owner !== wallet || !allowed(wallet) ||
+        !control?.isConnected || control !== event.target || control.disabled || control.closest('[hidden]')) return;
     invalidate();
     const token = revision;
     if (request.error) { status.textContent = request.error; return; }
@@ -296,7 +299,8 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
     control.textContent = 'Checking…';
     const before = info;
     const pool = info.selected.pool;
-    const current = () => token === revision && !view.hidden && allowed(wallet);
+    const current = () => token === revision && !view.hidden && allowed(wallet) &&
+      control.isConnected && !control.closest('[hidden]') && control.dataset.method === request.method;
     try {
       const data = await simulatePool(wallet.address, pool, request.method, request.args, before);
       if (!current()) return;
@@ -305,16 +309,17 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
         const saved = settingsEditor.snapshot();
         discard();
         render(data, saved);
-        status.textContent = 'The pool changed. Review the refreshed settings.';
+        status.textContent = 'The pool changed. Check the refreshed settings.';
         status.scrollIntoView({block:'nearest'});
         return;
       }
       if (data.state === 'simulated') {
         showAccess(data, pool);
         const { selected, action: instruction, settings } = data;
-        reviewTransaction({
-          wallet, to: pool, data: instruction.data,
-          title: label(selected) + ' · ' + selected.pair,
+        if (instruction.data !== request.data) throw new Error('Pool instruction changed');
+        await reviewTransaction({
+          wallet, to: pool, data: instruction.data, stillCurrent:current,
+          title: label(selected) + ' · ' + selected.pair + ' · ' + busy.label,
           description: describeAction(instruction, settings, {...before,settings}),
           warning,
           async recheck() {
@@ -328,7 +333,7 @@ export function setupTrustees({ focusOn, onExit, onChange }) {
               return load(pool, settingsEditor.snapshot());
             }
           }
-        });
+        }, event);
       } else status.textContent = data.error || 'The pool rejected this simulation. Nothing was sent.';
     } catch {
       if (token === revision) status.textContent = 'Couldn’t verify this change. Check the pool again.';

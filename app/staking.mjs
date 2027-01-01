@@ -11,7 +11,7 @@ const form = el('holder-form');
 const input = el('amount');
 const error = el('holder-error');
 const run = el('holder-run');
-const review = el('holder-apply');
+const hint = el('holder-hint');
 const options = [...form.querySelectorAll('[data-choice]')];
 function quantity(raw, symbol) {
   const value = formatCult(raw);
@@ -39,35 +39,13 @@ const messages = {
   reverted: 'The staking contract rejected this call.'
 };
 
-function present({ action, amount, approval, rewards, before, after, next }) {
-  const effects = el('holder-effects');
-  effects.replaceChildren();
-  if (approval) {
-    const p = document.createElement('p');
-    p.textContent = next.step === 'reset'
-      ? 'Clear the pool’s ' + cult(before.allowance) + ' approval, approve ' + cult(amount) + ', then stake. Confirm each step separately.'
-      : 'Approve ' + cult(approval) + ' for the staking pool, then confirm the stake separately.';
-    effects.append(p);
-  }
-  const totals = document.createElement('dl');
-  function row(label, value) {
-    const pair = document.createElement('div');
-    const term = document.createElement('dt');
-    const detail = document.createElement('dd');
-    term.textContent = label;
-    detail.textContent = value;
-    detail.classList.toggle('precise', value.length > 24);
-    pair.append(term, detail);
-    totals.append(pair);
-  }
-  if (action === 'stake') row('You receive', dcult(amount));
-  if (action === 'unstake') row('You return', dcult(amount));
-  if (rewards) row('Estimated rewards', cult(rewards));
-  row(action === 'claim' ? 'Stake unchanged' : 'Staked after', cult(after.staked));
-  row(approval ? 'Wallet after staking' : 'Wallet after', cult(after.balance));
-  effects.append(totals);
-  el('holder-balance').hidden = action === 'claim';
-  el('holder-result').hidden = false;
+const labels = {
+  reset: 'Clear approval', approve: 'Approve CULT', stake: 'Stake', unstake: 'Unstake', claim: 'Claim rewards'
+};
+
+function nextStep(action, amount, allowance) {
+  if (action !== 'stake' || amount <= allowance) return action;
+  return allowance ? 'reset' : 'approve';
 }
 
 function transactionCopy({ next, before, amount, rewards }) {
@@ -131,25 +109,36 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     }
   }
   retry.onclick = discover;
-  let revision = 0, action, state, result;
+  let revision = 0, action, state, approval;
+  function updateButton() {
+    let amount = 0n;
+    if (action === 'stake') {
+      try { amount = parseAmount(input.value); } catch { /* Validate on click. */ }
+    }
+    const step = nextStep(action, amount, state?.allowance ?? 0n);
+    run.textContent = labels[step] ?? labels.stake;
+    run.dataset.step = step ?? '';
+    hint.textContent = step === 'reset'
+      ? 'Clear the dCULT staking pool’s ' + cult(state.allowance) + ' approval first. Approve ' + cult(amount) + ' and stake separately.'
+      : step === 'approve'
+        ? 'Allow the dCULT staking pool to spend exactly ' + cult(amount) + '. Stake separately.'
+        : '';
+    hint.hidden = !hint.textContent;
+  }
   function invalidate() {
     ++revision;
-    result = undefined;
-    el('holder-result').hidden = review.hidden = true;
-    el('holder-effects').replaceChildren();
-    el('holder-balance').hidden = false;
+    approval = undefined;
     error.textContent = '';
     input.removeAttribute('aria-invalid');
-    run.classList.add('primary');
-    run.hidden = run.disabled = false;
-    run.textContent = 'Preview ' + action;
+    run.disabled = false;
+    updateButton();
   }
   function select(next) {
     const choices = holderChoices(state);
     if (!choices.includes(next)) return;
     action = next;
-    invalidate();
     input.value = '';
+    invalidate();
     for (const option of options) {
       option.hidden = !choices.includes(option.dataset.choice);
       option.setAttribute('aria-pressed', String(option.dataset.choice === action));
@@ -183,6 +172,7 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
       select(choices.includes(action) ? action : choices[0]);
       if (confirmed?.approval && action === 'stake') {
         input.value = formatCult(confirmed.amount).replaceAll(',', '');
+        updateButton();
         if (holder.allowance >= confirmed.amount) {
           status.textContent = 'Approval confirmed.';
         } else if (holder.allowance === 0n && confirmed.next.step === 'reset') {
@@ -191,9 +181,7 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
           status.textContent = 'The pool allowance is still too low. Check your wallet before continuing.';
           return;
         }
-        // Rehearse the next step only. Opening the review and handing it
-        // to a wallet always require separate user actions.
-        await previewStep();
+        // Never advance to another wallet request without a new click.
       }
     } catch {
       if (revision !== token) return;
@@ -242,51 +230,26 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     input.value = formatCult(action === 'stake' ? state.balance : state.available).replaceAll(',', '');
     input.oninput();
     input.focus();
+    // Keep the leading digits visible on narrow screens. Never round the input.
+    if (input.scrollWidth > input.clientWidth) {
+      input.setSelectionRange(0, 0);
+      input.scrollLeft = 0;
+    }
   };
-  review.onclick = () => {
-    if (!result || review.hidden || view.hidden || form.hidden) return;
-    const { wallet, simulation, input: entered } = result;
-    const token = revision;
-    const current = () => token === revision && wallet === connectedWallet() &&
-      (simulation.action === 'claim' || input.value === entered);
-    if (!current()) return;
-    const { to, data } = simulation.next;
-    reviewTransaction({
-      wallet, to, data, ...transactionCopy(simulation),
-      async recheck() {
-        if (!current()) return false;
-        const fresh = await walletSimulation(wallet.address, simulation.action, simulation.amount);
-        if (!current()) return false;
-        if (sameHolderStep(simulation, fresh)) return true;
-        if (!holderChoices(fresh.before).includes(action)) {
-          await load();
-          return false;
-        }
-        invalidate();
-        status.textContent = 'Your stake or rewards changed. Preview again to continue.';
-        el('holder-retry').hidden = false;
-        return false;
-      },
-      onConfirmed() {
-        if (wallet !== connectedWallet()) return;
-        if (!simulation.approval) onChange?.();
-        checked = 0;
-        if (view.hidden) return discover();
-        return load(undefined, current() ? simulation : undefined);
-      }
-    });
-  };
-  form.onsubmit = event => {
-    event.preventDefault();
+  // Enter in the amount field must not initiate a wallet request.
+  form.onsubmit = event => event.preventDefault();
+  run.onclick = async event => {
+    if (!event.isTrusted || form.hidden || view.hidden || run.disabled ||
+        !holderChoices(state).includes(action) || document.querySelector('dialog[open]')) return;
+    const wallet = connectedWallet();
+    if (!wallet?.mainnet || wallet !== verified?.wallet) return;
+    const expected = run.dataset.step;
+    const entered = input.value;
     status.textContent = '';
-    return previewStep();
-  };
-  async function previewStep() {
-    if (form.hidden || view.hidden || run.disabled || run.hidden || !holderChoices(state).includes(action)) return;
     invalidate();
     let amount = 0n;
     try {
-      if (action !== 'claim') amount = parseAmount(input.value);
+      if (action !== 'claim') amount = parseAmount(entered);
       if (action === 'stake' && amount > state.balance) throw new Error('That’s more CULT than this wallet holds.');
       if (action === 'unstake' && amount > state.available) throw new Error('That’s more CULT than you can unstake.');
     } catch (problem) {
@@ -295,42 +258,65 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
       input.focus();
       return;
     }
+    if (expected !== run.dataset.step) return;
     const token = revision;
-    const wallet = connectedWallet();
-    if (!wallet?.mainnet || wallet !== verified?.wallet) return;
-    const entered = input.value;
+    const current = () => token === revision && wallet === connectedWallet() &&
+      !view.hidden && !form.hidden && input.value === entered;
     run.disabled = true;
     run.textContent = 'Checking…';
     try {
       const simulation = await walletSimulation(wallet.address, action, amount);
-      if (revision !== token || wallet !== connectedWallet()) return;
-      if (simulation.state === 'available') {
-        result = { wallet, simulation, input: entered };
-        present(simulation);
-        run.classList.remove('primary');
-        run.textContent = 'Refresh';
-        review.hidden = false;
-        review.textContent = {
-          reset: 'Review reset', approve: 'Review approval', stake: 'Review stake',
-          unstake: 'Review unstake', claim: 'Review claim'
-        }[simulation.next.step];
-      } else if (!holderChoices(simulation.before).includes(action)) {
+      if (!current()) return;
+      if (!holderChoices(simulation.before).includes(action)) {
         await load();
-      } else {
-        error.textContent = simulation.state === 'empty' ? 'There are no rewards to claim right now.' : messages[simulation.reason];
-        run.textContent = 'Try again';
+        return;
       }
+      if (simulation.state !== 'available') {
+        error.textContent = simulation.state === 'empty' ? 'There are no rewards to claim right now.' : messages[simulation.reason];
+        return;
+      }
+      // A changed allowance must never turn a click into a different call.
+      if (simulation.next.step !== expected ||
+          (simulation.approval && simulation.before.allowance !== state.allowance) ||
+          simulation.before.staked !== state.staked || simulation.rewards < state.pending) {
+        remember(wallet, simulation.before);
+        await load(simulation.before);
+        if (!view.hidden && wallet === connectedWallet()) {
+          input.value = entered;
+          updateButton();
+          status.textContent = 'Your balance or approval changed. Check the next step.';
+        }
+        return;
+      }
+      approval = simulation.approval ? simulation : undefined;
+      const { to, data } = simulation.next;
+      await reviewTransaction({
+        wallet, to, data, ...transactionCopy(simulation), stillCurrent: current,
+        async recheck() {
+          if (!current()) return false;
+          const fresh = await walletSimulation(wallet.address, simulation.action, amount);
+          if (!current()) return false;
+          if (sameHolderStep(simulation, fresh)) return true;
+          await load();
+          return false;
+        },
+        onConfirmed() {
+          if (wallet !== connectedWallet()) return;
+          if (!simulation.approval) onChange?.();
+          checked = 0;
+          if (view.hidden) return discover();
+          return load(undefined, current() ? simulation : undefined);
+        }
+      }, event);
     } catch {
-      if (revision !== token) return;
-      error.textContent = 'We couldn’t verify the result on Ethereum. Nothing was sent.';
-      run.textContent = 'Try again';
+      if (current()) error.textContent = 'We couldn’t verify the result on Ethereum. Nothing was sent.';
     } finally {
       if (revision === token) {
         run.disabled = false;
-        (review.hidden ? run : review).scrollIntoView({ block: 'nearest' });
+        updateButton();
       }
     }
-  }
+  };
   async function refreshOpen() {
     const wallet = connectedWallet();
     if (!wallet?.mainnet || form.hidden || run.disabled) return;
@@ -350,12 +336,13 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     }
     remember(wallet, data);
     if (Object.keys(data).every(key => key === 'block' || data[key] === state[key])) return;
-    // Drop stale review data, but keep the amount for the same action only.
+    // Only keep the entered amount while the same action stays available.
     const entered = input.value;
     const previous = action;
     await load(data);
     if (!view.hidden && !form.hidden && previous === action && action !== 'claim') {
       input.value = entered;
+      updateButton();
     }
   }
   return {
@@ -363,7 +350,7 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     recheck() {
       if (view.hidden) return discover();
       // Read the actual allowance before showing any next approval step.
-      return load(undefined, result?.simulation);
+      return load(undefined, approval);
     },
     refresh(force = false) {
       if (force || Date.now() - checked >= 30000) return view.hidden ? discover() : force ? load() : refreshOpen();

@@ -41,7 +41,7 @@
   color: var(--ink);
   margin: 0 0 1rem;
 }
-#pool-overview p, #pool-form .pool-note {
+#pool-overview p, #pool-form .pool-note, #pool-position-actions .pool-note {
   max-width: none;
   font-size: .875rem;
   color: var(--quiet);
@@ -69,7 +69,7 @@
 #pool-fees.empty { margin-top: .5rem }
 #pool-overview .pool-width { margin-top: .25rem }
 #pool-overview .pool-usd { color: #343940 }
-#pool-position-actions { margin-top: 1rem }
+#pool-position-actions { margin: 1.25rem auto 0; max-width: 42rem }
 #pool-position-actions button { color: var(--ink); text-decoration: underline; text-underline-offset: .25em }
 #pool-form { text-align: left; margin-top: 1.5rem }
 #pool-presets { grid-column: 1 / -1 }
@@ -143,9 +143,10 @@
 .pool-change + .pool-change { border-top: 1px solid #e8eaed }
 #pool-changes .pool-change p { text-wrap: pretty; max-width: none; margin: 0; font-size: 1rem; white-space: pre-line }
 .pool-change [role=alert] { color: var(--warning) }
-.pool-change > div { display: flex; align-items: center }
+.pool-change small { display: block; color: var(--quiet); font-size: .875rem; margin-top: .25rem }
+.pool-change > div { display: flex; align-items: center; flex-shrink: 0; max-width: 100% }
 #pool-changes button { padding-inline: .75rem }
-#pool-changes .primary { padding-inline: 1.1rem; min-height: 44px }
+#pool-changes .primary { padding-inline: 1.1rem; min-height: 44px; white-space: normal; text-wrap: balance }
 #pool-changes, #pool-fields, #pool-form input { scroll-margin-bottom: calc(var(--tools-height, 7rem) + 1rem) }
 #pool-form label { display: block; color: var(--body); font-size: 1rem; min-width: 0 }
 #pool-form :is(select,input[type=number]) {

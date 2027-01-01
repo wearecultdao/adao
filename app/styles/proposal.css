@@ -19,7 +19,15 @@
   letter-spacing: -.018em;
   text-wrap: balance;
 }
-#active-nominations p { color: var(--quiet); font-size: .875rem; max-width: none; text-wrap: pretty }
+#active-nominations p, #cancel-nominations p {
+  color: var(--quiet);
+  font-size: .875rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#active-nominations p { max-width: none }
+#cancel-nominations p { margin-top: 1rem }
 #active-nominations button { padding-inline: 0; font-size: 1rem; color: var(--warning) }
 #active-nominations button:hover { text-decoration: underline; text-underline-offset: .25em }
 #active-nomination-retry { color: var(--warning); margin-top: 1rem }
@@ -66,4 +74,3 @@
 #draft-review code { display: block; white-space: pre-wrap; unicode-bidi: plaintext; font-size: 13px; line-height: 1.5 }
 #draft-submit { margin-top: 1.5rem; gap: .5rem }
 #draft-check { font-size: 1rem }
-#draft-submit:has(#draft-run[hidden]) { display: none }

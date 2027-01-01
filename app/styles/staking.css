@@ -1,4 +1,10 @@
-#staking { width: min(26rem, 100%) }
+#staking {
+  width: min(26rem, 100%);
+  /* An allowance hint should extend downwards as the amount changes. */
+  align-self: start;
+  margin-block-start: max(0px, 50vh - 16.5rem);
+  margin-block-start: max(0px, 50svh - 16.5rem);
+}
 #holder-state, #holder-error {
   margin: 1rem auto 0;
   font-size: 1rem;
@@ -62,27 +68,24 @@
 }
 #holder-amount[hidden] + #holder-balance { text-align: center; font-size: 1rem; color: var(--ink) }
 #holder-error { color: var(--warning); text-align: left; max-width: none; text-wrap: pretty }
-#holder-result { text-align: left; overflow-wrap: anywhere; margin-top: 1.5rem }
-#holder-effects p { color: var(--body); text-wrap: pretty; margin: 0 0 1rem; max-width: none }
-#holder-effects dl { margin: 0; font-size: 1rem; line-height: 1.5 }
-#holder-effects dl div { display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: baseline }
-#holder-effects dl div + div { margin-top: .5rem }
-#holder-effects dt { color: var(--body) }
-#holder-effects dd { margin: 0 0 0 auto; text-align: right; font-weight: 500 }
-#holder-effects dd { font-variant-numeric: tabular-nums }
-#holder-effects dd.precise { font-size: .875rem; font-variant-numeric: normal }
+#holder-hint {
+  margin: .75rem 0 0;
+  font-size: .875rem;
+  color: var(--body);
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
 #holder-form .review-controls { margin-top: 1.5rem; gap: .5rem }
-#holder-form .review-controls button { scroll-margin-bottom: calc(var(--tools-height, 7rem) + 3rem) }
+#holder-run { scroll-margin-bottom: calc(var(--tools-height, 7rem) + 3rem) }
 #staking .holder-footer { margin-top: .5rem }
 #staking button:hover:not(.primary, [aria-pressed=true]) { text-decoration: underline; text-underline-offset: .25rem }
 @media (max-width: 22.5rem) {
   #holder-actions { margin-block: 1rem }
   #holder-actions button, #holder-run:not(.primary) { padding-inline: .5rem }
-  #holder-apply { padding-inline: 1rem }
 }
 @media (max-height: 43rem) {
   #holder-actions { margin: .5rem 0 1rem }
-  #holder-result, #holder-form .review-controls { margin-top: 1rem }
+  #holder-form .review-controls { margin-top: 1rem }
   #holder-state { margin-top: .5rem }
-  #holder-effects p { margin-bottom: .5rem }
 }
