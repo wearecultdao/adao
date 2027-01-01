@@ -55,6 +55,7 @@ function showCheck(result) {
   caution.textContent = 'Verify the strategy and who controls the funds.';
   caution.className = 'caution';
   const details = document.createElement('details');
+  details.hidden = true;
   const summary = document.createElement('summary');
   summary.textContent = 'Compatibility details';
   const info = document.createElement('code');
@@ -126,6 +127,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
     if (trustee) {
       context.push(trustee.previous === zero ? 'This seat is vacant.' : 'Current trustee · ' + trustee.previous);
       context.push('Other seat, unchanged · ' + (trustee.other === zero ? 'Vacant' : trustee.other));
+      if (action === 5 && !clear) context.push('Either trustee can nominate a module without holding dCULT.');
     }
     if (action === 6) context.push('Current wait · ' + item.currentInterval / 86400 + ' days');
     if (minBps) context.push('Withdraw ' + minBps / 100 + '% to 10% in steps of 0.01%.');
@@ -285,7 +287,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
         const title = draft.action === 0 ? 'Nominate a module' : 'Propose a change';
         const { facts, warning, details } = decisionReview(result.draft);
         const description = [
-          'Open a seven-day vote.', facts,
+          'Open a seven-day vote.', facts, ruleCopy(result.draft),
           draft.description && 'Public reason · ' + JSON.stringify(draft.description)
         ].filter(Boolean).join('\n');
         reviewTransaction({
@@ -309,7 +311,7 @@ export function setupProposing({ focusOn, onExit, onChange }) {
           }
         });
       } else {
-        status.textContent = result.reason ?? 'This proposal is unavailable. Check the details or refresh the round.';
+        status.textContent = result.reason ?? 'This proposal is unavailable. Check your entries or refresh the round.';
         recheck.hidden = false;
         if (!result.reason) await discover(true);
       }

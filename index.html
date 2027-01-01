@@ -205,7 +205,7 @@
           <div id="pool-fields"></div>
           <div id="pool-changes" hidden></div>
         </div>
-        <details id="pool-settings">
+        <details id="pool-settings" hidden>
           <summary>Pool details</summary>
           <dl></dl>
         </details>
@@ -319,7 +319,7 @@
         <button id="maintenance-refresh">Check again</button>
       </div>
       <p id="maintenance-status" role="status" hidden></p>
-      <details id="technical">
+      <details id="technical" hidden>
         <summary>Details</summary>
         <div id="calls"></div>
       </details>
@@ -381,14 +381,14 @@
     <dl id="tx-route">
       <dt>Wallet</dt><dd id="tx-sender"></dd>
       <dt>Contract</dt><dd id="tx-destination"></dd>
+      <dt id="tx-spender-label" hidden>Spender</dt><dd id="tx-spender" hidden></dd>
     </dl>
     <p id="tx-notice"></p>
-    <details id="tx-details">
+    <details id="tx-details" hidden>
       <summary>Details</summary>
       <dl>
         <dt>Wallet</dt><dd id="tx-from"></dd>
         <dt>Contract</dt><dd id="tx-to"></dd>
-        <dt id="tx-spender-label" hidden>Spender</dt><dd id="tx-spender" hidden></dd>
       </dl>
       <code id="tx-data" tabindex="0"></code>
     </details>

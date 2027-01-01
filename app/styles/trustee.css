@@ -49,7 +49,7 @@
   margin: .5rem 0 0;
 }
 #pool-overview:has(.empty) { display: block; max-width: 26rem; margin-inline: auto }
-#pool-overview .pool-quote, .pool-range-line, #pool-overview .pool-metric, #pool-fees summary {
+#pool-overview .pool-quote, .pool-range-line, #pool-overview .pool-metric {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   align-items: baseline;
@@ -64,18 +64,7 @@
 #pool-overview .pool-metric + .pool-metric { margin-top: 1rem }
 #pool-overview .pool-metric small { grid-column: 1 / -1; font-size: .875rem; text-align: right }
 .pool-metric strong, .pool-quote strong { color: var(--ink); font-size: 1rem; font-weight: 500 }
-#pool-overview #pool-fees { display: block }
-#pool-fees summary { width: 100%; font-weight: 400; padding: 0; min-height: 44px }
-#pool-fees summary span::after {
-  content: '';
-  display: inline-block;
-  border: .3rem solid transparent;
-  border-left: .45rem solid currentColor;
-  border-right: 0;
-  margin-left: .5rem;
-}
-#pool-fees details[open] summary span::after { transform: rotate(90deg) }
-#pool-fees dl { margin: 1rem 0 0; display: grid; grid-template-columns: minmax(0,auto) 1fr; gap: .5rem 1rem }
+#pool-fees dl { grid-column: 1 / -1; margin: .5rem 0 0; display: grid; grid-template-columns: minmax(0,auto) 1fr; gap: .5rem 1rem }
 #pool-fees dd { color: var(--ink); margin: 0; text-align: right }
 #pool-fees.empty { margin-top: .5rem }
 #pool-overview .pool-width { margin-top: .25rem }

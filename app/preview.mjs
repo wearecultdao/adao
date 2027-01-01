@@ -167,13 +167,15 @@ export function renderPreview(entries, block, { review, connected, retained }) {
       copy.push(...info.extra);
       details.push(...(info.technical ?? []));
     }
-    if (entry.kind === 'stake' && entry.weight) details.push('Legacy voting power after staking · ' + formatCult(entry.weight) + ' dCULT');
+    if (entry.kind === 'stake' && entry.weight) copy.push('Legacy voting power after staking · ' + formatCult(entry.weight) + ' dCULT');
     if (entry.kind === 'vote' && entry.weight) copy.push('Voting power · ' + formatCult(entry.weight) + ' dCULT');
     if (entry.kind === 'request') details.push('dCULT distributor\n' + distributor);
     if (entry.forwarded > 0n) details.push('Treasury\n' + treasury);
     if (entry.actions) {
       for (const action of entry.actions) {
-        if (action.recipient && entry.actions.length > 1) copy.push('Recipient · ' + action.recipient);
+        if (action.registration && entry.actions.length > 1) {
+          copy.push(action.recipient ? 'Recipient · ' + action.recipient : 'The recipient can’t be verified.');
+        }
         if (!action.registration) {
           copy.push([action.target, action.signature || 'Raw call', action.value + ' wei'].join(' · '));
         }
@@ -232,18 +234,12 @@ export function renderPreview(entries, block, { review, connected, retained }) {
     if (wallet && !wallet.mainnet) caption.textContent = 'Select Ethereum mainnet in your wallet.';
     caption.hidden = !caption.textContent;
     calls.replaceChildren();
-    // A connected wallet has call data in the final review. Keep ballot
-    // counts available here even when the final review is available.
+    // Retain the technical record without exposing a disclosure in the UI.
     for (const row of count ? selection : rows) {
       if (!wallet?.mainnet) callDetails(calls, row.entry);
       else if (row.entry.counts) renderCounts(calls, row.entry.counts);
     }
-    const technical = document.querySelector('#technical');
-    technical.hidden = !calls.childElementCount;
-    if (!technical.hidden) {
-      technical.querySelector('summary').textContent = wallet?.mainnet ? 'Vote counts' : 'Details';
-      calls.prepend('Block ' + block.toLocaleString('en-US'));
-    }
+    if (calls.childElementCount) calls.prepend('Block ' + block.toLocaleString('en-US'));
   }
   const firstArticle = effects.firstElementChild;
   button.onclick = async () => {

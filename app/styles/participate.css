@@ -333,6 +333,7 @@ summary:focus-visible { outline-offset: 4px }
   white-space: pre-wrap; font-size: .8125rem; color: var(--body);
 }
 #tx-dialog #tx-notice, #tx-dialog #tx-hash { font-size: .875rem }
+#tx-hash span { display: block; color: var(--quiet); user-select: all }
 #tx-dialog #tx-status { margin-top: 1rem; font-weight: 500 }
 #tx-dialog .note, #tx-dialog #tx-status.problem { color: var(--warning) }
 #tx-dialog.completed { text-align: center }

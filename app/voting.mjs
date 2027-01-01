@@ -28,6 +28,7 @@ function timing(b) {
 
 function detailsFor(b, sharedWeight) {
   const details = node('details');
+  details.hidden = true;
   const line = text => details.append(node('p', text));
   const address = (label, value) => {
     const row = node('p', label);
@@ -202,10 +203,22 @@ export function setupVoting({ focusOn, onExit }) {
     title.tabIndex = -1;
     title.id = 'question-' + b.id;
     art.setAttribute('aria-labelledby', title.id);
-    art.append(title);
-    if (copy.summary) art.append(node('p', copy.summary));
+    art.append(node('p', 'Proposal #' + b.id + ' · ' + timing(b), 'vote-meta'), title);
+    const effect = b.action === 5 || b.action === 6 ? copy.detail : copy.summary;
+    if (effect) art.append(node('p', effect));
+    if (!b.anchored && b.action !== 2) art.append(node('p', 'The first vote verifies the snapshot.', 'vote-meta'));
+    if (b.description) {
+      art.append(node('p', 'Proposer’s reason', 'vote-meta'), node('blockquote', b.description));
+    }
     const warning = moduleWarning(b);
     if (warning) art.append(node('p', warning, 'caution'));
+    const { affirmative, denominator } = rule(b);
+    const tally = [];
+    if (!sharedWeight) tally.push('Your vote · ' + votingPower(b.weight));
+    if (b.yes || b.no) tally.push('Yes · ' + votingPower(b.yes) + '   No · ' + votingPower(b.no));
+    tally.push((affirmative ? 'Minimum Yes' : 'Minimum turnout') + ' · ' +
+      votingPower(b.quorum) + ' (' + (100n / denominator) + '%)');
+    art.append(node('p', tally.join('\n'), 'vote-meta'));
     const choices = node('div', null, 'vote-options');
     choices.setAttribute('role', 'group');
     choices.setAttribute('aria-labelledby', title.id);
@@ -258,7 +271,7 @@ export function setupVoting({ focusOn, onExit }) {
         wallet, to: governor, data: result.data,
         title: 'Proposal #' + b.id + ' · ' + label,
         warning, reviewDetails: details,
-        description: [facts, timing(b),
+        description: [facts, ruleCopy(b), timing(b),
           'Your vote · ' + votingPower(result.weight) + '. You can only vote once.'].filter(Boolean).join('\n'),
         async recheck() {
           if (!current()) return false;

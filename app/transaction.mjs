@@ -124,9 +124,11 @@ function renderStatus(item) {
       link.textContent = 'View on Etherscan ↗';
       hash.replaceChildren(link);
     }
+  } else if (item.wallet.name === 'Safe' && item.hash) {
+    const reference = document.createElement('span');
+    reference.textContent = item.hash;
+    hash.replaceChildren('Safe reference', reference);
   } else hash.replaceChildren();
-  el('details').querySelector('summary').textContent =
-    item.wallet.name === 'Safe' && item.hash ? 'Details & Safe reference' : 'Details';
   el('notice').hidden = !item.ready;
   close.textContent = item.sent ? 'Close' : 'Back';
   close.classList.toggle('primary', !!item.done);

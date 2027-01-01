@@ -1,7 +1,6 @@
 import { connectedWallet } from './wallet.mjs';
 import { reviewTransaction } from './transaction.mjs';
 import { formatCult } from '../lib/vault.mjs';
-import { distributor } from '../lib/legacy.mjs';
 import { sameHolderStep } from '../lib/holder.mjs';
 import { parseAmount, holderChoices, walletState, walletSimulation } from '../lib/personal.mjs';
 
@@ -21,7 +20,6 @@ function quantity(raw, symbol) {
 }
 const cult = raw => quantity(raw, 'CULT');
 const dcult = raw => quantity(raw, 'dCULT');
-const pool = 'dCULT staking pool (' + distributor.slice(0, 6) + '…' + distributor.slice(-4) + ')';
 const messages = {
   balance: 'Your wallet balance changed. Check the amount.',
   stake: 'Your available stake changed. Check the amount.',
@@ -65,10 +63,10 @@ function transactionCopy({ next, before, amount, rewards }) {
   const reward = rewards ? ' Your wallet also receives an estimated ' + cult(rewards) + ' in rewards.' : '';
   switch (next.step) {
     case 'reset':
-      return { title: 'Clear approval', description: 'Lower the spending limit for the ' + pool + ' from ' +
+      return { title: 'Clear approval', description: 'Lower the spending limit for the dCULT staking pool from ' +
         cult(before.allowance) + ' to ' + cult(0n) + '. Approve ' + cult(amount) + ' and stake in separate steps.' };
     case 'approve':
-      return { title: 'Approve CULT', description: 'Allow the ' + pool + ' to spend exactly ' +
+      return { title: 'Approve CULT', description: 'Allow the dCULT staking pool to spend exactly ' +
         cult(amount) + ' from your wallet. Confirm staking separately.' };
     case 'stake':
       return { title: 'Stake CULT', description: 'Stake ' + cult(amount) + ' from your wallet and receive ' + dcult(amount) + '.' + reward };

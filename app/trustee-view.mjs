@@ -48,17 +48,21 @@ function positionHighlights(info) {
     box.textContent = fees.label;
     return group;
   }
-  const detail = element('details');
-  const summary = element('summary');
-  summary.append(element('span',fees.label));
+  box.append(element('span',fees.label));
   if (fees.tokens) {
-    summary.append(element('strong',fees.usd ?? 'USD unavailable'),element('small',fees.tokens));
-  } else summary.append(element('strong','Total unavailable'));
+    box.append(element('strong',fees.usd ?? 'USD unavailable'),element('small',fees.tokens));
+  } else box.append(element('strong','Total unavailable'));
+  // Keep exact amounts, but show the breakdown only when a combined
+  // estimate is missing so a partial amount never looks like the total.
   const list = element('dl');
   for (const [name,amount] of fees.rows) list.append(element('dt',name),element('dd',amount));
-  detail.append(summary,list,element('p',fees.note));
-  if (fees.intervalEnd) detail.append(element('p','Collection interval ends ' + new Date(fees.intervalEnd*1000).toUTCString() + '.'));
-  box.append(detail);
+  list.hidden = !!fees.tokens;
+  box.append(list);
+  if (info.fees?.recorded) box.append(element('small',fees.note));
+  else if (info.fees?.reserved?.some(amount => amount > 0n)) {
+    box.append(element('small',fees.tokens ? 'Includes fees held for distribution.' : fees.note));
+  }
+  if (fees.intervalEnd) box.append(element('small','Collection interval ends ' + new Date(fees.intervalEnd*1000).toUTCString() + '.'));
   return group;
 }
 
@@ -107,6 +111,7 @@ function overview(info) {
     }
   } else market.append(element('p','Price unavailable.'));
   if (range && !s.manualReady) market.append(element('p','Next rebalance from ' + new Date(s.manualAt*1000).toUTCString() + '.'));
+  if (range && s.outOfRangeSince) market.append(element('p','Range check started ' + new Date(s.outOfRangeSince*1000).toUTCString() + '.'));
   const list = el('pool-settings').querySelector('dl');
   list.replaceChildren();
   const detail = (name, value) => list.append(element('dt', name), element('dd', value));
