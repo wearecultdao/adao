@@ -57,7 +57,14 @@
   display: grid;
   grid-template-columns: 1fr 1.25fr 1fr;
   align-items: start;
-  gap: 1rem;
+  gap: .25rem 1rem;
+}
+.pool-collection-time {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: .875rem;
+  color: var(--quiet);
+  text-wrap: balance;
 }
 #pool-overview .pool-metric {
   display: grid;
@@ -304,6 +311,8 @@
   #pool-view { width: min(34rem,100%) }
   .pool-highlights, #pool-automation, .pool-presets, #pool-ranges { grid-template-columns: minmax(0,1fr) }
   .pool-highlights { max-width: 26rem }
+  .pool-collection-time { text-align: right }
+  .pool-highlights :is(#pool-value, #pool-position-id) { margin-top: .75rem }
   .pool-highlights .pool-metric { grid-template-columns: 1fr auto; align-items: baseline; text-align: left }
   .pool-highlights .pool-metric small { text-align: right }
   #pool-fees:not(.empty) { grid-row: 1 }

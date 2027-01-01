@@ -61,7 +61,12 @@ function positionHighlights(info) {
   else if (info.fees?.reserved?.some(amount => amount > 0n)) {
     box.append(element('small',fees.tokens ? 'Includes fees held for distribution.' : fees.note));
   }
-  if (fees.intervalEnd) box.append(element('small','Collection interval ends ' + new Date(fees.intervalEnd*1000).toUTCString() + '.'));
+  if (fees.intervalEnd) {
+    const end = new Date(fees.intervalEnd * 1000);
+    const time = element('time','Collection interval ends ' + end.toUTCString() + '.','pool-collection-time');
+    time.dateTime = end.toISOString();
+    group.append(time);
+  }
   return group;
 }
 
