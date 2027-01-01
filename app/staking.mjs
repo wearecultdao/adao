@@ -20,6 +20,17 @@ function quantity(raw, symbol) {
 }
 const cult = raw => quantity(raw, 'CULT');
 const dcult = raw => quantity(raw, 'dCULT');
+
+// Only the balance hint is compact. Max, simulations and reviews use the original amount.
+const compactBalance = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
+const smallBalance = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+function balanceHint(raw) {
+  if (raw > 0n && raw < 10n ** 14n) return '<0.0001\u00a0CULT';
+  const exact = formatCult(raw).replaceAll(',', '');
+  const display = (raw < 10n ** 18n ? smallBalance : compactBalance).format(exact);
+  return (display === exact ? '' : '≈') + display + '\u00a0CULT';
+}
+
 const messages = {
   balance: 'Your wallet balance changed. Check the amount.',
   stake: 'Your available stake changed. Check the amount.',
@@ -147,8 +158,8 @@ export function setupStaking({ focusOn, onHolder, onExit, onChange }) {
     el('holder-amount').hidden = action === 'claim';
     el('amount-label').textContent = action === 'stake' ? 'CULT to stake' : 'CULT to unstake';
     el('holder-balance').textContent = action === 'claim'
-      ? cult(state.pending) + ' in pending rewards'
-      : action === 'stake' ? cult(state.balance) + ' in your wallet' : cult(state.available) + ' available to unstake';
+      ? balanceHint(state.pending) + ' pending'
+      : action === 'stake' ? balanceHint(state.balance) + ' in your wallet' : balanceHint(state.available) + ' available';
   }
   async function load(cached, confirmed) {
     invalidate();
