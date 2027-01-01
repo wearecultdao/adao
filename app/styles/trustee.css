@@ -160,6 +160,7 @@
 .pool-setting + .pool-setting, .pool-setting .pool-field-pair + .pool-field-pair { margin-top: 1rem }
 
 #pool-form .pool-suggest, #pool-form .pool-direct {
+  margin-top: .75rem;
   font-size: .875rem;
   color: var(--ink);
   background: var(--surface);
