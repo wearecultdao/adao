@@ -4,11 +4,11 @@ import { setupProposing } from './proposal.mjs';
 import { setupNominations } from './nomination-view.mjs';
 import { setupTrustees } from './trustee-view.mjs';
 import { setupInvitation } from './invitation.mjs';
-import { readMainnet } from './rpc.mjs';
-import { readMaintenance, maintenanceEntries, sameMaintenance } from './maintenance.mjs';
+import { readMainnet } from '../lib/rpc.mjs';
+import { readMaintenance, maintenanceEntries, sameMaintenance } from '../lib/maintenance.mjs';
 import { renderPreview, forecast } from './preview.mjs';
 import { maintenanceTransaction, preflight } from './mainnet.mjs';
-import { simulateBatch, simulateDelay, simulateVote } from './batch.mjs';
+import { simulateBatch, simulateDelay, simulateVote } from '../lib/batch.mjs';
 import { reviewTransaction } from './transaction.mjs';
 import { connectedWallet } from './wallet.mjs';
 

@@ -1,8 +1,8 @@
-import { governor } from './treasury.mjs';
+import { governor } from '../lib/treasury.mjs';
 import { connectedWallet } from './wallet.mjs';
 import { reviewTransaction } from './transaction.mjs';
-import { cancelableNominations, simulateCancellation } from './nomination-cancel.mjs';
-import { short, time } from './ballots.mjs';
+import { cancelableNominations, simulateCancellation } from '../lib/nomination-cancel.mjs';
+import { short, time } from '../lib/ballots.mjs';
 
 const el = id => document.getElementById(id);
 // Authorship survives a trustee handover. Keep the direct shortcut available

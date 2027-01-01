@@ -27,7 +27,8 @@ export function setupDiscovery(onAnswer) {
   const events = new AbortController();
   const { signal } = events;
   const desktop = matchMedia('(pointer: fine)');
-  let pressed;
+  const touch = matchMedia('(any-pointer: coarse)');
+  let pressed, inkFractionX = 1, inkFractionY = 1;
 
   function focus() {
     answer.hidden = answer.disabled = false;
@@ -57,10 +58,17 @@ export function setupDiscovery(onAnswer) {
     const ctx = document.createElement('canvas').getContext('2d');
     ctx.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
     const ink = ctx.measureText('.');
-    dot.style.left = -ink.actualBoundingBoxLeft + 'px';
-    dot.style.top = ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent + 'px';
-    dot.style.width = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight + 'px';
-    dot.style.height = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent + 'px';
+    const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
+    const inkHeight = ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent;
+    // Center a finger-sized circle on the ink before the line scales down.
+    const width = touch.matches ? 24 : inkWidth;
+    const height = touch.matches ? 24 : inkHeight;
+    inkFractionX = inkWidth / width;
+    inkFractionY = inkHeight / height;
+    dot.style.left = -ink.actualBoundingBoxLeft + (inkWidth - width) / 2 + 'px';
+    dot.style.top = ink.fontBoundingBoxAscent - ink.actualBoundingBoxAscent + (inkHeight - height) / 2 + 'px';
+    dot.style.width = width + 'px';
+    dot.style.height = height + 'px';
   }
   function showDot(visible) {
     if (!visible) {
@@ -106,8 +114,13 @@ export function setupDiscovery(onAnswer) {
   // pointer itself against the moving ellipse before accepting activation.
   function inside(event) {
     const { x, y, width, height } = dot.getBoundingClientRect();
+    // A mouse or pen still has to hit the ink on a touch-capable computer.
+    const precise = event.pointerType !== 'touch';
+    const dx = (event.clientX - x - width / 2) * 2;
+    const dy = (event.clientY - y - height / 2) * 2;
     return width > 0 && height > 0 && Math.hypot(
-      2 * (event.clientX - x) / width - 1, 2 * (event.clientY - y) / height - 1
+      dx / (precise ? width * inkFractionX : width),
+      dy / (precise ? height * inkFractionY : height)
     ) <= 1;
   }
   dot.addEventListener('pointerdown', event => {

@@ -1,10 +1,10 @@
-import { getAddress } from './vendor/abi.mjs';
+import { getAddress } from '../vendor/abi.mjs';
 import { connectedWallet } from './wallet.mjs';
 import { reviewTransaction } from './transaction.mjs';
-import { governor } from './treasury.mjs';
-import { proposalOptions, simulateProposal, prepareProposal, checkModule, sameProposal } from './proposer.mjs';
+import { governor } from '../lib/treasury.mjs';
+import { proposalOptions, simulateProposal, prepareProposal, checkModule, sameProposal } from '../lib/proposer.mjs';
 import { draftChoices, shareBps, zero } from './drafts.mjs';
-import { short, poolName, wording, ruleCopy, reviewText, categoryName as category, time as date } from './ballots.mjs';
+import { short, poolName, wording, ruleCopy, reviewText, categoryName as category, time as date } from '../lib/ballots.mjs';
 
 const el = id => document.getElementById(id);
 const link = el('propose');

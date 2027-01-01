@@ -1,5 +1,5 @@
-import { poolName } from './ballots.mjs';
-import { rule } from './community.mjs';
+import { poolName } from '../lib/ballots.mjs';
+import { rule } from '../lib/community.mjs';
 
 export const zero = '0x' + '0'.repeat(40);
 

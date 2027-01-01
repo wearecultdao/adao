@@ -1,9 +1,9 @@
 import { connectedWallet } from './wallet.mjs';
 import { reviewTransaction } from './transaction.mjs';
-import { governor } from './treasury.mjs';
-import { missingProof } from './rpc.mjs';
-import { communityBallots, simulateCommunityVote, rule } from './community.mjs';
-import { votingPower, wording, ruleCopy, reviewText, short, tallyLines, time, categoryName, fundingSplit, moduleWarning } from './ballots.mjs';
+import { governor } from '../lib/treasury.mjs';
+import { missingProof } from '../lib/rpc.mjs';
+import { communityBallots, simulateCommunityVote, rule } from '../lib/community.mjs';
+import { votingPower, wording, ruleCopy, reviewText, short, tallyLines, time, categoryName, fundingSplit, moduleWarning } from '../lib/ballots.mjs';
 
 const el = id => document.getElementById(id);
 const view = el('voting');

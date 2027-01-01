@@ -1,5 +1,5 @@
-import { trusteeMethods, conflictsWithDraft, targetRange } from './trustee-rules.mjs';
-import { poolInstruction } from './trustee.mjs';
+import { trusteeMethods, conflictsWithDraft, targetRange } from '../lib/trustee-rules.mjs';
+import { poolInstruction } from '../lib/trustee.mjs';
 import { actionFields, element, methodLabel, modes, limits, durations, duration } from './trustee-fields.mjs';
 import { priceLevels, widthLabel, formatLevel, ticks } from './price-levels.mjs';
 

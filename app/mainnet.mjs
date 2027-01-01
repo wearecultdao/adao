@@ -1,14 +1,14 @@
-import { getAddress, id } from './vendor/abi.mjs';
-import { directMaintenance, matchesBatch } from './batch.mjs';
-import { chosen } from './selection.mjs';
-import { aggregateCall, decode, encode, multicall } from './multicall.mjs';
-import { governor, snapshotType } from './treasury.mjs';
-import { vault } from './vault.mjs';
-import { governor as legacy, distributor, delegatee } from './legacy.mjs';
-import { trusteeMethods } from './trustee-rules.mjs';
-import { readMainnet } from './rpc.mjs';
-import { assertSupportedPool } from './pool-registry.mjs';
-import { discoverCancellations } from './nomination-cancel.mjs';
+import { getAddress, id } from '../vendor/abi.mjs';
+import { directMaintenance, matchesBatch } from '../lib/batch.mjs';
+import { chosen } from '../lib/selection.mjs';
+import { aggregateCall, decode, encode, multicall } from '../lib/multicall.mjs';
+import { governor, snapshotType } from '../lib/treasury.mjs';
+import { vault } from '../lib/vault.mjs';
+import { governor as legacy, distributor, delegatee } from '../lib/legacy.mjs';
+import { trusteeMethods } from '../lib/trustee-rules.mjs';
+import { readMainnet } from '../lib/rpc.mjs';
+import { assertSupportedPool } from '../lib/pool-registry.mjs';
+import { discoverCancellations } from '../lib/nomination-cancel.mjs';
 
 const cult = '0xf0f9D895aCa5c8678f706FB8216fa22957685A13';
 const price = '(bytes,bytes,bytes[],bytes[],bytes[])';

@@ -1,12 +1,12 @@
 import { buildEditor } from './trustee-editor.mjs';
 import { connectedWallet } from './wallet.mjs';
-import { formatCult } from './vault.mjs';
-import { trusteeAccess } from './trustee-access.mjs';
-import { poolSettings, simulatePool } from './trustee.mjs';
+import { formatCult } from '../lib/vault.mjs';
+import { trusteeAccess } from '../lib/trustee-access.mjs';
+import { poolSettings, simulatePool } from '../lib/trustee.mjs';
 import { reviewTransaction } from './transaction.mjs';
 import { priceLevels, ticks, formatLevel } from './price-levels.mjs';
-import { targetRange } from './trustee-rules.mjs';
-import { feePreview, positionValue } from './trustee-fees.mjs';
+import { targetRange } from '../lib/trustee-rules.mjs';
+import { feePreview, positionValue } from '../lib/trustee-fees.mjs';
 import { modes, duration, describeAction, element } from './trustee-fields.mjs';
 
 const el = id => document.getElementById(id);

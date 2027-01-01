@@ -1,4 +1,4 @@
-import { targetRange, trusteeMethods } from './trustee-rules.mjs';
+import { targetRange, trusteeMethods } from '../lib/trustee-rules.mjs';
 import { priceLevels, ticks, editableLevel, formatLevel, centeredRange, widthLabel } from './price-levels.mjs';
 
 export const modes = ['Off', 'Trustees only', 'Anyone'];

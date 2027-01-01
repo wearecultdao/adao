@@ -1,18 +1,18 @@
 // Local read-only interface for scripts. Supply an address, never a signer.
 // Base-unit fields are decimal strings in all returned JSON objects.
-import { readMaintenance, maintenanceEntries } from './maintenance.mjs';
-import { simulateBatch, simulateDelay, simulateVote as simulateDelegatee } from './batch.mjs';
-import { readMainnet } from './rpc.mjs';
-import { communityBallots, simulateCommunityVote } from './community.mjs';
-import { wording, ruleCopy, moduleWarning } from './ballots.mjs';
-import { proposalOptions, checkModule as checkListing, simulateProposal as previewProposal } from './proposer.mjs';
-import { holderChoices, walletState, walletSimulation, parseAmount } from './personal.mjs';
-import { chosen, defaults } from './selection.mjs';
-import { trusteeAccess } from './trustee-access.mjs';
-import { poolSettings as readPool, simulatePool as checkPool } from './trustee.mjs';
-import { trusteeMethods } from './trustee-rules.mjs';
-import { nominationRights } from './nominations.mjs';
-import { simulateCancellation } from './nomination-cancel.mjs';
+import { readMaintenance, maintenanceEntries } from './lib/maintenance.mjs';
+import { simulateBatch, simulateDelay, simulateVote as simulateDelegatee } from './lib/batch.mjs';
+import { readMainnet } from './lib/rpc.mjs';
+import { communityBallots, simulateCommunityVote } from './lib/community.mjs';
+import { wording, ruleCopy, moduleWarning } from './lib/ballots.mjs';
+import { proposalOptions, checkModule as checkListing, simulateProposal as previewProposal } from './lib/proposer.mjs';
+import { holderChoices, walletState, walletSimulation, parseAmount } from './lib/personal.mjs';
+import { chosen, defaults } from './lib/selection.mjs';
+import { trusteeAccess } from './lib/trustee-access.mjs';
+import { poolSettings as readPool, simulatePool as checkPool } from './lib/trustee.mjs';
+import { trusteeMethods } from './lib/trustee-rules.mjs';
+import { nominationRights } from './lib/nominations.mjs';
+import { simulateCancellation } from './lib/nomination-cancel.mjs';
 
 function json(value) {
   return JSON.parse(JSON.stringify(value, (key, v) =>

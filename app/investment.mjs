@@ -1,5 +1,5 @@
-import { formatCult } from './vault.mjs';
-import { governor } from './treasury.mjs';
+import { formatCult } from '../lib/vault.mjs';
+import { governor } from '../lib/treasury.mjs';
 const units = (raw, token) => formatCult(raw) + '\u00a0' + token;
 const cult = raw => units(raw, 'CULT');
 const weth = raw => units(raw, 'WETH');

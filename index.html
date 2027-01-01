@@ -110,15 +110,15 @@
   svg { height: 16px; width: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; fill: none }
 </style>
 <noscript><style>main:not(.ready) { visibility: visible }</style></noscript>
-<link rel="stylesheet" href="participate.css">
-<link rel="stylesheet" href="staking.css">
-<link rel="stylesheet" href="voting.css">
-<link rel="stylesheet" href="proposal.css">
-<link rel="stylesheet" href="trustee.css">
+<link rel="stylesheet" href="app/styles/participate.css">
+<link rel="stylesheet" href="app/styles/staking.css">
+<link rel="stylesheet" href="app/styles/voting.css">
+<link rel="stylesheet" href="app/styles/proposal.css">
+<link rel="stylesheet" href="app/styles/trustee.css">
 <link rel="alternate" type="application/json" href="agents.json" title="Deployment and contract interfaces">
 <link rel="alternate" type="application/json" href="agents-readonly.json" title="Read-only actions">
-<link rel="modulepreload" href="invitation.mjs">
-<link rel="modulepreload" href="vault.mjs">
+<link rel="modulepreload" href="app/invitation.mjs">
+<link rel="modulepreload" href="lib/vault.mjs">
 </head>
 <body>
 <main id="invitation" tabindex="-1">
@@ -398,6 +398,6 @@
     <div id="tx-list"></div>
   </details>
 </dialog>
-<script type="module" src="participate.mjs"></script>
+<script type="module" src="app/participate.mjs"></script>
 </body>
 </html>

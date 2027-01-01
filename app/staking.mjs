@@ -1,9 +1,9 @@
 import { connectedWallet } from './wallet.mjs';
 import { reviewTransaction } from './transaction.mjs';
-import { formatCult } from './vault.mjs';
-import { distributor } from './legacy.mjs';
-import { sameHolderStep } from './holder.mjs';
-import { parseAmount, holderChoices, walletState, walletSimulation } from './personal.mjs';
+import { formatCult } from '../lib/vault.mjs';
+import { distributor } from '../lib/legacy.mjs';
+import { sameHolderStep } from '../lib/holder.mjs';
+import { parseAmount, holderChoices, walletState, walletSimulation } from '../lib/personal.mjs';
 
 const el = id => document.getElementById(id);
 const view = el('staking');

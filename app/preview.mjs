@@ -1,7 +1,7 @@
-import { vault, treasury, formatCult } from './vault.mjs';
-import { governor, distributor, delegatee } from './legacy.mjs';
+import { vault, treasury, formatCult } from '../lib/vault.mjs';
+import { governor, distributor, delegatee } from '../lib/legacy.mjs';
 import { describeInvestment } from './investment.mjs';
-import { alternativeToRebalance, toggle, tradesCult } from './selection.mjs';
+import { alternativeToRebalance, toggle, tradesCult } from '../lib/selection.mjs';
 
 function append(parent, tag, text, name) {
   const node = document.createElement(tag);

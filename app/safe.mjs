@@ -1,5 +1,5 @@
-import { decode, encode } from './multicall.mjs';
-import { readMainnet } from './rpc.mjs';
+import { decode, encode } from '../lib/multicall.mjs';
+import { readMainnet } from '../lib/rpc.mjs';
 import { safeProjectId } from './site.mjs';
 
 let client;
@@ -11,7 +11,7 @@ function pairingProject() {
 }
 
 async function init(projectId) {
-  const { SignClient } = await import('./vendor/walletconnect.mjs');
+  const { SignClient } = await import('../vendor/walletconnect.mjs');
   const memory = new Map();
   return SignClient.init({
     projectId, logger: 'silent', telemetryEnabled: false,

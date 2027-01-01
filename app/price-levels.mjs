@@ -1,4 +1,4 @@
-import { targetRange } from './trustee-rules.mjs';
+import { targetRange } from '../lib/trustee-rules.mjs';
 
 // The WIP quotes token 0 per token 1 (e.g. ENA per WETH). V3 ticks
 // increase in the opposite direction. USD is only an estimate for display.
