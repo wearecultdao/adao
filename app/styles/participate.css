@@ -267,8 +267,7 @@ summary:focus-visible { outline-offset: 4px }
   text-decoration: none;
   text-wrap: balance;
 }
-#replay:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
-#replay:focus-visible { color: var(--accent) }
+#replay:focus-visible { outline-color: currentColor }
 #wallet-controls { display: inline-flex; align-items: center; position: relative }
 #wallet:not(.connect) { padding-right: 0 }
 #wallet span::after { content: ' ·' }
